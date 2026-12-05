@@ -8,7 +8,7 @@ Every element on the page is a React component: use the built-in ones or write y
 with CSS, and print or save to PDF. Pages lay out as you type, and what you edit is what prints.
 It runs in the browser, with no backend.
 
-<img src="docs/assets/banner.jpg" alt="Paged Editor banner: the pilcrow logo, the tagline, three feature pills, and the editor open on the Quarterly Report sample" width="760">
+<img src="docs/assets/banner.jpg" alt="Paged Editor banner: the pilcrow logo, the tagline, three numbered features, and the editor open on the Quarterly Report sample" width="760">
 
 ![Runs in the browser](https://img.shields.io/badge/runs_in-the_browser-4f46e5)
 ![React 19](https://img.shields.io/badge/React-19-149eca)
