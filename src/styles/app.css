@@ -285,7 +285,9 @@ body.is-resizing iframe, body.is-resizing .canvas { pointer-events: none; }
 /* ---------- Workspace ---------- */
 
 .workspace { grid-area: workspace; position: relative; min-width: 0; min-height: 0; background: var(--desk); }
-.canvas { position: absolute; inset: 0; overflow: auto; padding: 40px 56px 96px; }
+/* No scroll anchoring: pages have fixed sizes, and switching Edit/Preview swaps the
+   elements the browser anchors to, which made it nudge the scroll by a few pixels. */
+.canvas { position: absolute; inset: 0; overflow: auto; overflow-anchor: none; padding: 40px 56px 96px; }
 
 /* "safe" keeps a page wider than the canvas scrollable instead of clipped on the left. */
 .pd-pages { display: flex; flex-direction: column; align-items: safe center; gap: 28px; }
