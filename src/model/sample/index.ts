@@ -36,19 +36,19 @@ const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
 const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
 
 /** Document CSS: the house style. Classes are added to elements in the inspector. */
-const documentCss = `:scope { --ink: #14120f; --muted: #6b6760; --rule: #e7e3dc; --signal: #ff5a1f; --ultra: #2b2bff; }
+const documentCss = `:scope { --ink: #141414; --muted: #6b6b67; --rule: #e8e8e5; --signal: #ff5a1f; --ultra: #2b2bff; }
 
 /* Parts and dares */
 .hd-h1 {
-  font: italic 400 38pt/1 ${SERIF}; letter-spacing: -0.025em;
-  border-top: 1.2mm solid var(--ink); padding-top: 5mm; margin: 0 0 5mm;
+  font: 400 38pt/1.02 ${SERIF}; letter-spacing: -0.025em;
+  border-top: 0.3mm solid var(--ink); padding-top: 6mm; margin: 0 0 5mm; text-wrap: balance;
 }
-.hd-h2 { font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; margin: 9mm 0 2mm; }
-.hd-h1 + .hd-text, .ed-block:has(> .hd-h1) + .ed-block > .hd-text { font-size: 12.5pt; line-height: 1.45; color: #3d3a35; margin-bottom: 4mm; }
+.hd-h2 { font-size: 14pt; font-weight: 600; letter-spacing: -0.01em; margin: 9mm 0 2mm; }
+.hd-h1 + .hd-text, .ed-block:has(> .hd-h1) + .ed-block > .hd-text { font-size: 12.5pt; line-height: 1.45; color: var(--muted); margin-bottom: 4mm; }
 
-.kicker { font: 600 7.5pt/1.2 ${MONO}; letter-spacing: 0.14em; text-transform: uppercase; color: var(--signal); margin: 0 0 2.5mm; }
-.display { font: italic 400 30pt/1.04 ${SERIF}; letter-spacing: -0.02em; margin: 0 0 5mm; text-wrap: balance; }
-.lead { font-size: 12.5pt; line-height: 1.45; color: #3d3a35; text-wrap: pretty; }
+.kicker { font: 600 7.5pt/1.2 ${MONO}; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 2.5mm; }
+.display { font: 400 26pt/1.08 ${SERIF}; letter-spacing: -0.02em; margin: 0 0 5mm; text-wrap: balance; }
+.lead { font-size: 12.5pt; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 .how {
   font: 400 7.5pt/1.45 ${MONO}; color: var(--muted); letter-spacing: 0.01em;
   border-top: 0.3mm solid var(--rule); padding-top: 1.6mm; margin: 1mm 0 5mm;
@@ -57,7 +57,7 @@ const documentCss = `:scope { --ink: #14120f; --muted: #6b6760; --rule: #e7e3dc;
 /* Captions of every figure component */
 figcaption { font: 400 7.5pt/1.4 ${MONO}; color: var(--muted); margin-top: 2mm; letter-spacing: 0.01em; text-align: left; }
 
-.hd-table th { font: 600 7.5pt ${MONO}; letter-spacing: 0.08em; text-transform: uppercase; }
+.hd-table th { font: 600 7.5pt ${MONO}; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .regions td:not(:first-child), .regions th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* The running head */
@@ -65,27 +65,28 @@ figcaption { font: 400 7.5pt/1.4 ${MONO}; color: var(--muted); margin-top: 2mm; 
 `;
 
 /** Page CSS for the landscape section: a magazine spread in nothing but CSS. */
-const spreadCss = `.mag-kicker { font: 700 8pt ${MONO}; letter-spacing: 0.2em; text-transform: uppercase; color: var(--signal); margin: 0 0 3mm; }
+const spreadCss = `.mag-kicker { font: 600 7.5pt ${MONO}; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 4mm; }
 .mag-head {
-  font: 900 68pt/0.86 ${SERIF}; letter-spacing: -0.045em; margin: 0 0 8mm; max-width: 150mm;
-  background: linear-gradient(100deg, var(--ink) 30%, var(--ultra) 62%, var(--signal) 92%);
+  font: 400 72pt/0.94 ${SERIF}; letter-spacing: -0.035em; margin: 0 0 9mm; max-width: 160mm;
+  background: linear-gradient(100deg, var(--ink) 52%, var(--signal) 96%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .orb {
-  float: right; shape-outside: circle(50%) border-box; shape-margin: 5mm; clip-path: circle(50%); margin: -40mm 0 0 6mm;
+  float: right; shape-outside: circle(50%) border-box; shape-margin: 6mm; clip-path: circle(50%); margin: -44mm 0 0 8mm;
   background:
-    radial-gradient(circle at 32% 28%, rgba(255,255,255,0.8), transparent 34%),
-    conic-gradient(from 210deg, var(--ultra), #9b5cff, var(--signal), #ffb38a, var(--ultra));
+    radial-gradient(circle at 34% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0) 42%),
+    radial-gradient(circle at 70% 78%, rgba(20,20,20,0.28), rgba(20,20,20,0) 55%),
+    conic-gradient(from 200deg, #e8e8e5, #a3a3a0, #3a3a37, #141414, var(--signal), #ffb38a, #e8e8e5);
 }
-.mag-body { font-size: 11pt; line-height: 1.55; text-align: justify; hyphens: auto; margin-bottom: 4mm; }
-.mag-body::first-letter { float: left; font: 700 50pt/0.8 ${SERIF}; margin: 1.5mm 2.5mm 0 0; color: var(--signal); }
+.mag-body { font-size: 11pt; line-height: 1.55; text-align: justify; hyphens: auto; margin-bottom: 5mm; }
+.mag-body::first-letter { float: left; font: 400 46pt/0.82 ${SERIF}; margin: 1.2mm 2.5mm 0 0; color: var(--ink); }
 .mag-quote {
-  font: italic 400 21pt/1.2 ${SERIF}; margin: 2mm 0 5mm; padding-left: 5mm; border-left: 1.2mm solid var(--signal);
-  max-width: 150mm;
+  font: 400 20pt/1.25 ${SERIF}; letter-spacing: -0.01em; margin: 2mm 0 6mm; padding-left: 5mm;
+  border-left: 0.3mm solid var(--ink); max-width: 150mm;
 }
 .mag-cols {
-  column-count: 3; column-gap: 7mm; column-rule: 0.3mm solid var(--rule);
-  font-size: 8.5pt; line-height: 1.5; color: #3d3a35; text-align: justify; hyphens: auto; clear: both;
+  column-count: 3; column-gap: 8mm; column-rule: 0.3mm solid var(--rule);
+  font-size: 8.5pt; line-height: 1.55; color: var(--muted); text-align: justify; hyphens: auto; clear: both;
 }
 `;
 
@@ -110,25 +111,24 @@ export function sampleDocument(): DocumentModel {
       fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
       fontSize: "10.5pt",
       lineHeight: "1.5",
-      color: "#14120f",
+      color: "#141414",
       // The cover is drawn by a component, edge to edge.
       firstPageDifferent: true,
     },
     elements: [
       // Header and footer zones: components drawn once per page, each knowing its page.
       { ...el("running-text", { left: "{title}", center: "", right: "paged.davide.im" }, {}, ["running"]), zone: "header" },
-      { ...el("custom:thumb-tabs", { top: 46, size: 30, color: "#14120f", ghosts: true }), zone: "header" },
+      { ...el("custom:thumb-tabs", { top: 46, size: 30, color: "#141414", ghosts: true }), zone: "header" },
       { ...el("custom:progress", { color: "#ff5a1f" }), zone: "footer" },
       { ...el("custom:flipbook", { layout: "corner", solid: "icosahedron", degrees: 14, color: "#ff5a1f", size: 15 }), zone: "footer" },
 
       // ---- Cover ----
       el("custom:cover", {
-        kicker: "A document that dares",
         title: "Can your word processor do this?",
         subtitle:
           "Every block in this document is a React component: open it, read it, change it. It prints exactly as you see it. Fifteen dares follow. Try them in Edit mode, then print.",
         style: "contours",
-        palette: "signal",
+        palette: "paper",
         seed: 7,
       }),
 
@@ -143,7 +143,7 @@ export function sampleDocument(): DocumentModel {
       p("Contents", "kicker"),
       el("custom:contents", { depth: 2 }),
       el("custom:callout", {
-        tone: "warning",
+        tone: "neutral",
         title: "Print it, then flip the corner",
         body: "The solid in the bottom-right corner turns 14° on every page. Print this document, hold the stack and flip through it: it spins. The tab on the right edge steps down with each part, like a dictionary's.",
       }),
@@ -154,7 +154,7 @@ export function sampleDocument(): DocumentModel {
       p("In a word processor, headers and footers are a menu of fields. Here they're components that ask the document where they are, and draw something different on every page."),
       h2("01 / Flip the corner"),
       intro("Look at the bottom-right corner. That wireframe is a footer component: it reads its page number and turns a little further on each page. On screen it's a detail; on paper it's a flip-book."),
-      el("custom:flipbook", { layout: "strip", solid: "icosahedron", degrees: 14, color: "#14120f", size: 15 }),
+      el("custom:flipbook", { layout: "strip", solid: "icosahedron", degrees: 14, color: "#141414", size: 15 }),
       how("Every frame of the corner, one per page: the same component in its strip layout · usePageInfo() → { number, total } · no images"),
       h2("02 / A footer that reads along"),
       p("The bar under every page fills as you read, and its label is the part you're in, taken from the outline. Add a part heading anywhere and every footer after it updates."),
@@ -254,7 +254,7 @@ export function sampleDocument(): DocumentModel {
           headerRow: true,
           striped: true,
           borderColor: "",
-          headerBackground: "#f4f1ea",
+          headerBackground: "",
           cellPadding: "",
         },
         { "break-after": "avoid" },
@@ -265,7 +265,7 @@ export function sampleDocument(): DocumentModel {
         source: "regions",
         data: "Quarter, Europe, Americas, Asia Pacific\nQ1, 0.9, 2.0, 0.6",
         title: "",
-        palette: "indigo",
+        palette: "signal",
         stacked: false,
         legend: "bottom",
         unit: "M€",
@@ -279,7 +279,7 @@ export function sampleDocument(): DocumentModel {
         section: {
           orientation: "landscape",
           margin: { top: "18mm", right: "22mm", bottom: "20mm", left: "22mm" },
-          background: "#fbfaf7",
+          background: "#f6f6f4",
           css: spreadCss,
         },
       }),

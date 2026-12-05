@@ -18,7 +18,6 @@ import { useMemo } from "react";
 import { drawArt, PALETTES, type ArtStyle, type PaletteName } from "./art";
 
 type Props = {
-  kicker: string;
   title: string;
   subtitle: string;
   style: ArtStyle;
@@ -38,7 +37,6 @@ export default defineElement<Props>({
   label: "Cover",
   icon: "✺",
   fields: {
-    kicker: { kind: "text", default: "A document that dares" },
     title: { kind: "text", default: "Can your word processor do this?" },
     subtitle: { kind: "textarea", default: "Every block in this document is a React component." },
     style: { kind: "select", options: ["contours", "flow", "truchet"], default: "contours" },
@@ -91,10 +89,6 @@ export default defineElement<Props>({
             <rect width={w} height={h} fill="url(#cover-fade)" />
           </svg>
 
-          <div className="cover-top">
-            <Editable as="span" field="kicker" className="cover-kicker" />
-            <span className="cover-mark">¶ paged</span>
-          </div>
           <div className="cover-bottom">
             <Editable as="div" field="title" className="cover-title" />
             <Editable as="div" field="subtitle" className="cover-subtitle" multiline />
@@ -132,7 +126,7 @@ export interface Palette {
 
 export const PALETTES = {
   signal: { bg: "#0d0f1a", text: "#ffffff", accent: "#ff5a1f", ink: ["#2b2bff", "#5b4dff", "#9b5cff", "#ff5a1f", "#ffb38a"] },
-  paper: { bg: "#f4f1ea", text: "#14120f", accent: "#ff5a1f", ink: ["#d9d3c7", "#a39d92", "#6b6760", "#14120f", "#ff5a1f"] },
+  paper: { bg: "#f6f6f4", text: "#141414", accent: "#ff5a1f", ink: ["#d6d6d2", "#a3a3a0", "#6b6b67", "#141414", "#ff5a1f"] },
   aurora: { bg: "#06141b", text: "#f2fffb", accent: "#00e0b8", ink: ["#0b5f73", "#00e0b8", "#2b8cff", "#b14bff", "#ff5a8a"] },
 } satisfies Record<string, Palette>;
 
@@ -314,19 +308,13 @@ export function drawArt(style: ArtStyle, pal: Palette, seed: number, w: number, 
   padding: var(--cover-pad-y) var(--cover-pad-x);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 .cover-art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cover-top, .cover-bottom { position: relative; }
-.cover-top {
-  display: flex; justify-content: space-between; align-items: baseline;
-  font: 600 8pt/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase;
-}
-.cover-kicker { color: var(--cover-accent); }
-.cover-mark { opacity: 0.75; }
+.cover-bottom { position: relative; }
 .cover-bottom { padding-bottom: 6mm; }
 .cover-title {
-  font: italic 400 50pt/0.98 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font: 400 50pt/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   letter-spacing: -0.02em; max-width: 150mm; margin: 0 0 7mm; text-wrap: balance;
 }
 .cover-subtitle { font-size: 12.5pt; line-height: 1.45; max-width: 120mm; opacity: 0.88; white-space: pre-wrap; text-wrap: pretty; }

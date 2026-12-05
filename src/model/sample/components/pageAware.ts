@@ -311,12 +311,12 @@ export default defineElement<Props>({
     "contents.css": text(`.toc { margin: 0 0 1.2em; }
 .toc-row { display: flex; align-items: baseline; gap: 2mm; height: 6.2mm; }
 .toc-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.toc-dots { flex: 1; border-bottom: 0.3mm dotted #c9c3b8; transform: translateY(-1mm); }
+.toc-dots { flex: 1; border-bottom: 0.3mm dotted #d6d6d2; transform: translateY(-1mm); }
 .toc-page { font: 600 9pt ui-monospace, "SF Mono", Menlo, monospace; min-width: 7mm; text-align: right; }
 .toc-l1 { margin-top: 2.5mm; font-weight: 700; }
 .toc-l1:first-child { margin-top: 0; }
-.toc-l1 .toc-page { color: #ff5a1f; }
-.toc-l2 { padding-left: 7mm; color: #3d3a35; }
+.toc-l2 { padding-left: 7mm; color: #3a3a37; }
+.toc-l2 .toc-page { color: #6b6b67; }
 `),
   },
 };
@@ -361,12 +361,12 @@ export default defineElement<Props>({
 });
 `),
     "stats.css": text(`.dstats { margin: 0 0 1.2em; break-inside: avoid; }
-.dstats-grid { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 0.6mm solid #14120f; border-bottom: 0.3mm solid #e7e3dc; }
-.dstats-cell { padding: 3mm 0 3mm 3mm; border-left: 0.3mm solid #e7e3dc; }
+.dstats-grid { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 0.3mm solid #141414; border-bottom: 0.3mm solid #e8e8e5; }
+.dstats-cell { padding: 3mm 0 3mm 3mm; border-left: 0.3mm solid #e8e8e5; }
 .dstats-cell:first-child { border-left: 0; padding-left: 0; }
-.dstats-cell b { display: block; font: italic 400 24pt/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -0.02em; }
-.dstats-cell span { display: block; margin-top: 1.5mm; font: 600 6.5pt/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6760; }
-.dstats-note { margin: 2mm 0 0; font-size: 8.5pt; color: #6b6760; }
+.dstats-cell b { display: block; font: 400 24pt/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -0.02em; }
+.dstats-cell span { display: block; margin-top: 1.5mm; font: 600 6.5pt/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6b67; }
+.dstats-note { margin: 2mm 0 0; font-size: 8.5pt; color: #6b6b67; }
 `),
   },
 };

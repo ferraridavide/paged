@@ -377,7 +377,7 @@ export function describe(smiles: string): Facts {
   display: flex; gap: 2mm; align-items: baseline; margin-bottom: 1mm;
   font: 600 6.5pt ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.06em; text-transform: uppercase;
 }
-.molecule-no { color: #ff5a1f; }
+.molecule-no { color: #141414; }
 .molecule-note { color: #6b6760; }
 .molecule-name { font-weight: 700; font-size: 11pt; color: #14120f; }
 .molecule-formula { margin-top: 0.6mm; font-size: 10.5pt; color: #14120f; font-variant-numeric: lining-nums; }

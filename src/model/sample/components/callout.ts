@@ -25,7 +25,7 @@ export default defineElement<{ tone: Tone; title: string; body: string }>({
   render: ({ props }) => {
     console.log("render callout", props.tone);
     return (
-      <div className="callout" style={{ "--tone": tones[props.tone] } as React.CSSProperties}>
+      <div className={"callout is-" + props.tone} style={{ "--tone": tones[props.tone] } as React.CSSProperties}>
         <img className="callout-icon" src={infoIcon} alt="" />
         <div>
           <Editable as="h4" field="title" />
@@ -40,6 +40,7 @@ export default defineElement<{ tone: Tone; title: string; body: string }>({
   info: "#4f46e5",
   success: "#16a34a",
   warning: "#d97706",
+  neutral: "#6b6b67",
 };
 
 export type Tone = keyof typeof tones;
@@ -56,6 +57,9 @@ export type Tone = keyof typeof tones;
 .callout-icon { width: 5mm; height: 5mm; flex: none; margin-top: 0.5mm; opacity: 0.8; }
 .callout h4 { margin: 0 0 1mm; color: var(--tone); font-size: 1em; }
 .callout p { margin: 0; white-space: pre-wrap; }
+/* Neutral: a soft grey panel, no coloured bar. */
+.callout.is-neutral { border-left: 0; background: #f6f6f4; border-radius: 2mm; }
+.callout.is-neutral h4 { color: #141414; }
 `),
     "assets/info.svg": { kind: "asset", mime: "image/svg+xml", data: `data:image/svg+xml;utf8,${encodeURIComponent(INFO_ICON)}` },
   },

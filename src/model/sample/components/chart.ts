@@ -35,7 +35,7 @@ export default defineElement<ChartProps & { source: string; caption: string }>({
       placeholder: "e.g. revenue-table",
     },
     title: { kind: "text", default: "" },
-    palette: { kind: "select", options: ["indigo", "warm", "mono"], default: "indigo" },
+    palette: { kind: "select", options: ["indigo", "warm", "mono", "signal"], default: "indigo" },
     stacked: { kind: "boolean", label: "Stacked (bar, area)", default: false },
     legend: { kind: "select", options: ["bottom", "top", "right", "none"], default: "bottom" },
     unit: { kind: "text", label: "Value suffix", default: "", placeholder: "e.g. M€ or %" },
@@ -77,7 +77,7 @@ export interface ChartProps {
   type: "bar" | "line" | "area" | "pie" | "doughnut";
   data: string;
   title: string;
-  palette: "indigo" | "warm" | "mono";
+  palette: "indigo" | "warm" | "mono" | "signal";
   stacked: boolean;
   legend: "bottom" | "top" | "right" | "none";
   unit: string;
@@ -88,6 +88,8 @@ const PALETTES = {
   indigo: ["#4f46e5", "#0ea5e9", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6"],
   warm: ["#c2410c", "#ea580c", "#f59e0b", "#b91c1c", "#a16207", "#78350f"],
   mono: ["#18181b", "#52525b", "#a1a1aa", "#d4d4d8", "#3f3f46", "#71717a"],
+  /** Greys, with orange for the first series only. */
+  signal: ["#ff5a1f", "#141414", "#a3a3a0", "#d6d6d2", "#6b6b67", "#3a3a37"],
 };
 
 const FONT = 'ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';
