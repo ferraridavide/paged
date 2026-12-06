@@ -100,7 +100,6 @@ h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.
 .window {
   margin: 0; border-radius: 10px 10px 0 0; overflow: hidden; background: #fff;
   border: 1px solid var(--line-strong); border-bottom: 0;
-  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.35);
 }
 .window-bar {
   position: relative; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
@@ -135,11 +134,62 @@ h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.
 /* Heading on the left, its paragraph on the right. */
 .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px clamp(40px, 6vw, 88px); align-items: end; }
 .head h2, .head p { margin-bottom: 0; }
+/* A heading too long for half the width: full width, its paragraph below. */
+.head.wide { grid-template-columns: minmax(0, 1fr); }
+.head.wide h2 { max-width: 18em; }
 
-/* A list as hairline rows with a dash. */
-.rows { list-style: none; padding: 0; margin: 32px 0 0; border-top: 1px solid var(--line); }
-.rows li { position: relative; padding: 12px 0 12px 28px; border-bottom: 1px solid var(--line); font-size: 15.5px; line-height: 1.5; }
-.rows li::before { content: ""; position: absolute; left: 2px; top: 23px; width: 12px; height: 1px; background: var(--text); }
+/* Two-tone section headings: the point in black, the support in grey. */
+.row h2 span { color: var(--muted); }
+.head + .compare, .head + .gallery, .head + .spread { margin-top: clamp(40px, 5vw, 64px); }
+
+/* Then and now: a line drawing of the usual document next to a real page, on a soft panel. */
+.compare {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center;
+  gap: clamp(20px, 5vw, 72px); padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 48px);
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px;
+}
+.compare figure { margin: 0; }
+.compare figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); text-align: center; }
+.compare img, .sheet {
+  width: 100%; aspect-ratio: 210 / 297; background: #fff; border: 1px solid var(--line-strong); border-radius: 2px;
+}
+.sheet { display: flex; flex-direction: column; gap: 7px; padding: 11% 12%; overflow: hidden; }
+.sheet i { display: block; flex: none; }
+.sheet .t { height: 9px; width: 52%; background: #2a2a2a; border-radius: 2px; margin-bottom: 8px; }
+.sheet .l { height: 4px; border-radius: 2px; background: #e2e2de; }
+.sheet .l.s { width: 58%; }
+.sheet .tbl {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 8px 0;
+  border-top: 1px solid #d2d2cd; border-left: 1px solid #d2d2cd;
+}
+.sheet .tbl b { height: 11px; border-right: 1px solid #d2d2cd; border-bottom: 1px solid #d2d2cd; }
+.sheet .tbl b:nth-child(-n+3) { background: #ededea; }
+.sheet .bars {
+  display: flex; align-items: flex-end; justify-content: center; gap: 10%; height: 56px; margin: 8px 0;
+  border-bottom: 1px solid #c8c8c3;
+}
+.sheet .bars b { width: 14%; background: #c8c8c3; }
+
+/* Real figures from the sample document, each on paper, in a grid sharing hairlines. */
+.gallery {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line);
+}
+.gallery figure { margin: 0; background: var(--bg); }
+.gallery .shot {
+  display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 20px;
+  background: #fff; border-bottom: 1px solid var(--line);
+}
+.gallery .shot img { max-height: 100%; width: auto; object-fit: contain; }
+.gallery figcaption { padding: 22px 24px 28px; }
+.gallery figcaption p { color: var(--muted); font-size: 15.5px; line-height: 1.55; margin: 0; }
+
+/* A whole spread from the sample document on a soft panel. */
+.spread {
+  margin: 0; padding: clamp(20px, 5vw, 64px); background: var(--bg-soft);
+  border: 1px solid var(--line); border-radius: 10px;
+}
+.spread img { width: 100%; border: 1px solid var(--line-strong); border-radius: 2px; }
 
 .code {
   margin: 0; padding: 28px 30px; overflow-x: auto; border-radius: 10px;
@@ -151,41 +201,11 @@ h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.
 .code .s { font-weight: 600; }
 .code .p { color: var(--muted); }
 
-/* Two pages with a table carried over, header repeated: line art on paper, one tint for the header. */
-.diagram {
-  display: flex; gap: 20px; justify-content: center; padding: 48px 24px; border-radius: 10px;
-  background: var(--bg-soft); border: 1px solid var(--line);
-}
-.sheet {
-  position: relative; display: flex; flex-direction: column; gap: 8px; width: 180px; aspect-ratio: 210 / 297;
-  padding: 24px 20px; background: #fff; border: 1px solid #d6d6d2; border-radius: 2px;
-  box-shadow: 0 16px 30px -22px rgba(0, 0, 0, 0.4);
-}
-.sheet .l { display: block; height: 5px; border-radius: 3px; background: #e4e4e0; }
-.sheet .l.h { height: 10px; width: 64%; background: #1a1a1a; margin-bottom: 8px; }
-.sheet .l.s { width: 60%; }
-.sheet .tbl { display: flex; flex-direction: column; gap: 3px; margin-top: auto; margin-bottom: 18px; }
-.sheet .tbl.cont { margin-top: 0; margin-bottom: 8px; }
-.sheet .tbl b { display: block; height: 13px; background: #fff; border: 1px solid #dcdcd7; border-radius: 1px; }
-.sheet .tbl:not(.cont) b:first-child, .sheet .tbl b.head { background: #ebeafd; border-color: #c4c1f5; }
-.sheet .folio { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font: 10px var(--mono); color: #a3a3a0; }
-
 /* Three columns divided by hairlines, the full width of the frame. */
 .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .columns > div { padding: 36px var(--pad) 44px; }
 .columns > div + div { border-left: 1px solid var(--line); }
-.columns p, .tiles p { color: var(--muted); font-size: 15.5px; line-height: 1.55; margin: 0; }
-
-/* A grid of numbered cells sharing hairlines. */
-.tiles {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 56px;
-  background: var(--line); border: 1px solid var(--line); counter-reset: tile;
-}
-.tiles > div { padding: 26px 28px 32px; background: var(--bg); }
-.tiles > div::before {
-  counter-increment: tile; content: counter(tile, decimal-leading-zero);
-  display: block; margin-bottom: 32px; font: 12px var(--mono); color: var(--faint);
-}
+.columns p { color: var(--muted); font-size: 15.5px; line-height: 1.55; margin: 0; }
 
 /* ---------- final call ---------- */
 .final { text-align: center; padding-top: clamp(96px, 12vw, 168px); padding-bottom: clamp(96px, 12vw, 168px); }
@@ -211,13 +231,10 @@ h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.
   .split.reverse > :first-child { order: 0; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .columns > div + div { border-left: 0; border-top: 1px solid var(--line); }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .row::before, .row::after { display: none; }
 }
 @media (max-width: 560px) {
   .nav-text { display: none; }
-  .tiles { grid-template-columns: minmax(0, 1fr); }
-  .tiles > div::before { margin-bottom: 16px; }
-  .sheet { width: 130px; padding: 16px 14px; }
-  .diagram { padding: 32px 16px; gap: 14px; }
+  .gallery { grid-template-columns: minmax(0, 1fr); }
 }
