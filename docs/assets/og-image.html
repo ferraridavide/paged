@@ -7,9 +7,9 @@
       --screenshot=public/og-image.png file://$PWD/docs/assets/og-image.html
   Link previews are often shown 400-600px wide, so the text is large and kept in the left half.
   Style: the home page's (src/site/home.css): neutral greys, a regular-weight serif headline in
-  black and grey, hairline guides with small squares where they cross, the screenshot on a soft
-  panel. The serif is a macOS system font, so render on a Mac.
-  The screenshot is editor.png, next to this file.
+  black and grey, hairline guides with small squares where they cross, the screenshot on the same
+  painted backdrop as the home page's first showcase. The serif is a macOS system font, so render
+  on a Mac. The screenshot is editor.png and the backdrop backdrop-cosmos.webp, next to this file.
 -->
 <html>
 <head>
@@ -59,10 +59,11 @@
   h1 span { color: var(--muted); }
   .url { margin-top: auto; font: 19px var(--mono); color: var(--muted); }
 
-  /* The screenshot sits on a soft panel and is cut off by the frame. */
+  /* The screenshot sits on a painted panel and is cut off by the frame. */
   .panel {
     position: absolute; left: 600px; top: var(--in); right: var(--in); bottom: var(--in);
-    background: var(--bg-soft); border-left: 1px solid var(--line); overflow: hidden;
+    background: var(--bg-soft) url("backdrop-cosmos.webp") center / cover no-repeat;
+    border-left: 1px solid var(--line); overflow: hidden;
   }
   .window {
     position: absolute; left: 44px; top: 56px; width: 760px; height: 600px;
@@ -75,8 +76,8 @@
     background: #fafaf9; border-bottom: 1px solid #ebebe8;
   }
   .bar span { width: 11px; height: 11px; border-radius: 50%; background: #dcdcd8; }
-  /* editor.png is 2880x1800; the left edge keeps the app mark and menu bar in view. */
-  .shot { flex: 1; background: url("editor.png") 0 0 / 1040px auto no-repeat; }
+  /* editor.png is 2880x1800; from the left edge, so the breadcrumb, the page and the globe show. */
+  .shot { flex: 1; background: url("editor.png") 0 0 / 880px auto no-repeat; }
 </style>
 </head>
 <body>

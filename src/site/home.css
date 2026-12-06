@@ -93,6 +93,10 @@ h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.
 
 /* A product screenshot on a soft panel, cut off by the panel's bottom edge. */
 .showcase { padding: clamp(20px, 5vw, 64px) clamp(16px, 5vw, 64px) 0; background: var(--bg-soft); border-top: 1px solid var(--line); }
+/* A painted backdrop behind a showcase: the one splash of colour on the page. */
+.showcase-cosmos, .showcase-garden { background: var(--bg-soft) center / cover no-repeat; }
+.showcase-cosmos { background-image: url("/docs/assets/backdrop-cosmos.webp"); }
+.showcase-garden { background-image: url("/docs/assets/backdrop-garden.webp"); }
 .window {
   margin: 0; border-radius: 10px 10px 0 0; overflow: hidden; background: #fff;
   border: 1px solid var(--line-strong); border-bottom: 0;

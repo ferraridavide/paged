@@ -8,8 +8,9 @@
   The README shows it 760px wide, so sizes here are about 1.7x what they should read as.
   Style: the home page's (src/site/home.css), like og-image.html: neutral greys, a regular-weight
   serif headline in black and grey, hairline guides with small squares where they cross, the
-  screenshot on a soft panel. The serif is a macOS system font, so render on a Mac.
-  The screenshot is editor.png, next to this file.
+  screenshot on the same painted backdrop as the home page's first showcase. The serif is a macOS
+  system font, so render on a Mac. The screenshot is editor.png and the backdrop
+  backdrop-cosmos.webp, next to this file.
 -->
 <html>
 <head>
@@ -61,10 +62,10 @@
   .features { display: flex; gap: 36px; margin-top: 30px; font-size: 19px; color: var(--muted); }
   .features span::before { content: attr(data-n); font: 15px var(--mono); color: var(--faint); margin-right: 10px; }
 
-  /* The screenshot sits on a soft panel and is cut off by the bottom edge. */
+  /* The screenshot sits on a painted panel and is cut off by the bottom edge. */
   .panel {
     position: absolute; left: 40px; right: 40px; top: var(--panel-top); bottom: 0;
-    background: var(--bg-soft); overflow: hidden;
+    background: var(--bg-soft) url("backdrop-cosmos.webp") center / cover no-repeat; overflow: hidden;
   }
   .window {
     position: absolute; left: 50%; top: 40px; width: 860px; height: 560px; transform: translateX(-50%);

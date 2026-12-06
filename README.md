@@ -8,7 +8,7 @@ Every element on the page is a React component: use the built-in ones or write y
 with CSS, and print or save to PDF. Pages lay out as you type, and what you edit is what prints.
 It runs in the browser, with no backend.
 
-<img src="docs/assets/banner.jpg" alt="Paged Editor banner: the pilcrow logo, the tagline, three numbered features, and the editor open on the Quarterly Report sample" width="760">
+<img src="docs/assets/banner.jpg" alt="Paged Editor banner: the pilcrow logo, the tagline, three numbered features, and the editor open on the sample document, on a painted backdrop" width="760">
 
 ![Runs in the browser](https://img.shields.io/badge/runs_in-the_browser-4f46e5)
 ![React 19](https://img.shields.io/badge/React-19-149eca)
@@ -23,7 +23,7 @@ It runs in the browser, with no backend.
 ## What it is
 
 <div align="center">
-<img src="docs/assets/editor.png" alt="Paged Editor showing a three-page Quarterly Report sample: a heading, formatted paragraph, bullet list, bar chart and table on an A4 page, with the page settings inspector on the right" width="760">
+<img src="docs/assets/editor.png" alt="Paged Editor on page 4 of the sample document: a globe component drawing great-circle routes is selected, and the floating inspector on the right shows its fields" width="760">
 </div>
 
 Paged Editor is a WYSIWYG editor for documents that are printed or saved as PDF. The aim is to
@@ -144,7 +144,7 @@ Insert or by right-clicking.
 ## Custom components
 
 <div align="center">
-<img src="docs/assets/component-studio.png" alt="The component studio editing the sample Callout component: a file tree with index.tsx, callout.css, tones.ts and an SVG asset, the TSX source in Monaco, a live print preview of the callout, and Tone/Title/Body controls" width="760">
+<img src="docs/assets/component-studio.png" alt="The component studio editing the sample Chart component: a file tree with index.tsx, draw.ts and chart.css, the TSX source in Monaco, a live print preview of a bar chart, and Type/Data controls" width="760">
 </div>
 
 Documents carry their own React components. **Using** one happens in the document (··· → Insert or
