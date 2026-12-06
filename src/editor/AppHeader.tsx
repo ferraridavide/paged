@@ -1,4 +1,4 @@
-import { CircleHelp, Ellipsis, Eye, FileText, Pencil, Plus, Puzzle, Type, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CircleHelp, Ellipsis, Eye, FileText, Pencil, Plus, Puzzle, Type, type LucideIcon } from "lucide-react";
 import { useDrive } from "../drive/DriveContext";
 import { getCompileStatus } from "../elements/registry";
 import { useEditor } from "../model/store";
@@ -134,8 +134,8 @@ const MENU_ICONS: Record<string, LucideIcon> = {
  * Top bar, floating over the canvas: ¶ / document title ··· on the left, then
  * undo/redo, Edit/Preview and Print on the right. It has no background: its two
  * pills are filled with the canvas grey and lift off a page that scrolls under
- * them (data-float, see useLiftOverPages). In the component studio the
- * breadcrumb leads back to the document.
+ * them (data-float, see useLiftOverPages). In the component studio a
+ * "Back to document" button takes the right-hand pill's place.
  */
 export function AppHeader({ commands: c }: { commands: Commands }) {
   const ui = useUi();
@@ -154,15 +154,20 @@ export function AppHeader({ commands: c }: { commands: Commands }) {
       </div>
       <div className="topbar-right">
         <div className="bar-float" data-float>
-          {!ui.studio && (
+          {ui.studio ? (
+            <button type="button" className="bar-text" onClick={c.backToDocument.run}>
+              <ArrowLeft size={15} strokeWidth={1.75} aria-hidden />
+              Back to document
+            </button>
+          ) : (
             <>
               <CommandButton cmd={c.undo} />
               <CommandButton cmd={c.redo} />
               <span className="bar-divider" aria-hidden />
               <ModeSwitch c={c} />
+              <CommandButton cmd={c.print} label="Print or save as PDF" />
             </>
           )}
-          <CommandButton cmd={c.print} label="Print or save as PDF" />
         </div>
       </div>
     </header>

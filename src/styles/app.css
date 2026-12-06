@@ -162,6 +162,20 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
 @media (hover: hover) {
   .bar-button:hover:not(:disabled) { background: rgba(20, 20, 20, 0.06); color: var(--text); }
 }
+/* A button with words, for the one way out of the component studio. */
+.bar-text {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.bar-text svg { color: var(--muted); }
+.bar-text:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.bar-text:active { scale: 0.97; }
+@media (hover: hover) {
+  .bar-text:hover { background: var(--desk); }
+}
 .bar-divider { width: 1px; height: 18px; margin: 0 6px; background: var(--line-strong); }
 
 /* Edit / Preview, with words: a segmented control on a track a shade darker than the pill. */
