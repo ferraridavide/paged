@@ -134,9 +134,10 @@ export function usePageMenu() {
   const ui = useUi();
   const insertItems = useInsertItems();
 
-  const openSettings = (section: Section) => {
+  const openSettings = (page: number) => {
     ui.set({ inspector: true });
-    dispatch({ type: "select", id: section.breakId });
+    dispatch({ type: "select", id: null });
+    ui.setFocus({ kind: "page", page });
   };
 
   const sectionItems = (t: PageTarget): MenuItem[] =>
@@ -145,7 +146,7 @@ export function usePageMenu() {
         type: "header",
         label: `Page ${t.number} · ${t.section.breakId ? `section ${t.section.index + 1}` : "document page settings"}`,
       },
-      { label: t.section.breakId ? "Section settings…" : "Page settings…", icon: Settings, onSelect: () => openSettings(t.section) },
+      { label: t.section.breakId ? "Section settings…" : "Page settings…", icon: Settings, onSelect: () => openSettings(t.number) },
       !t.startsSection &&
         t.firstElementIndex !== null && {
           label: "Start a new section here",

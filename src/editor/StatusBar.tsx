@@ -1,55 +1,33 @@
-import { Minus, Plus, Puzzle } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { DriveStatus } from "../drive/DriveUi";
-import { getCompileStatus, getDefinition, useRegistryVersion } from "../elements/registry";
-import { useEditor, useSelectedNode } from "../model/store";
-import { customType } from "../model/types";
+import { useEditor } from "../model/store";
 import { sectionsOf } from "../layout/sections";
 import { useMenu } from "../ui/Menu";
 import { useUi, ZOOM_STEPS } from "./ui";
 
-/** Bottom bar: pages, layout time, selection, component status and zoom. */
+/**
+ * Bottom bar, floating over the canvas as two pills: pages (and sections) on the
+ * left; Drive status and zoom on the right. Like the top bar's pills they
+ * lift off a page that passes under them (data-float, see useLiftOverPages).
+ */
 export function StatusBar() {
   const { state } = useEditor();
   const ui = useUi();
   const menu = useMenu();
-  useRegistryVersion();
-  const node = useSelectedNode();
   const sectionCount = sectionsOf(state.doc).length;
-  const failing = state.doc.components.filter((c) => getCompileStatus(customType(c.id))?.state === "error");
   const zoom = Math.round(ui.settings.zoom * 100);
 
   return (
     <footer className="status-bar">
+      <div className="status-group" data-float>
       <span>
         {ui.layout ? `${ui.layout.pages} page${ui.layout.pages === 1 ? "" : "s"}` : "Laying out…"}
         {sectionCount > 1 && <span className="status-dim"> · {sectionCount} sections</span>}
       </span>
-      {ui.layout && <span className="status-dim" title="Time spent paginating after the last change">Layout {ui.layout.ms.toFixed(1)} ms</span>}
-      <span className="status-dim">{node ? `${getDefinition(node.type)?.label ?? node.type} selected` : "No selection"}</span>
-      {state.doc.components.length > 0 && (
-        <button
-          className={`status-button${failing.length ? " is-error" : ""}`}
-          onClick={() => ui.openStudio((failing[0] ?? state.doc.components[0]).id)}
-          title="Open the component studio"
-        >
-          <Puzzle size={12} />
-          {state.doc.components.length} component{state.doc.components.length === 1 ? "" : "s"}
-          {failing.length > 0 && ` · ${failing.length} failing`}
-        </button>
-      )}
+      </div>
       <span className="status-spacer" />
-      <span className="status-dim status-about">
-        <a href={import.meta.env.BASE_URL}>Paged Editor</a> ·{" "}
-        <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener">
-          Privacy
-        </a>{" "}
-        ·{" "}
-        <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noopener">
-          Terms
-        </a>
-      </span>
+      <div className="status-group" data-float>
       <DriveStatus />
-      <span className="status-dim">{ui.settings.mode === "edit" ? "Editing" : "Preview"}</span>
       <div className="zoom-control">
         <button onClick={() => ui.zoomBy(-1)} disabled={ui.settings.zoom <= ZOOM_STEPS[0]} title="Zoom out">
           <Minus size={12} />
@@ -74,6 +52,7 @@ export function StatusBar() {
         <button onClick={() => ui.zoomBy(1)} disabled={ui.settings.zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} title="Zoom in">
           <Plus size={12} />
         </button>
+      </div>
       </div>
     </footer>
   );

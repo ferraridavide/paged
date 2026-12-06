@@ -1,5 +1,5 @@
-import { FileText, X } from "lucide-react";
-import { useState } from "react";
+import { FileText, Pin, PinOff, SeparatorHorizontal, StickyNote, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { elementIcon } from "./icons";
 import { INSPECTOR_WIDTH, useUi } from "./ui";
 import { getDefinition, useRegistryVersion } from "../elements/registry";
@@ -10,18 +10,72 @@ import { StyleEditor } from "./fields/StyleEditor";
 import { ClassInput } from "./fields/ClassInput";
 import { CssEditor } from "./fields/CssEditor";
 import { PageSettingsForm } from "./PageSettingsForm";
-import { resolvePage } from "../layout/sections";
+import { resolvePage, sectionsOf } from "../layout/sections";
+import { newId } from "../model/ids";
+import { SectionField } from "./fields/SectionField";
 import { knownClasses } from "../model/css";
 import { Row, TextInput } from "./fields/inputs";
 
-/** Right sidebar: the selected element's parameters and styles, or page settings. */
+/**
+ * Right sidebar: the selected element's parameters and styles, a page's
+ * settings, or the document's.
+ *
+ * It floats over the canvas and opens only for a selection or a focused page or
+ * document; pinned, it docks and stays open (showing the document when nothing
+ * is selected). It stays mounted so it can animate out (see app.css).
+ */
 export function Inspector() {
   useRegistryVersion();
   const node = useSelectedNode();
+  const ui = useUi();
+  const { dispatch } = useEditor();
+  const focus = ui.focus;
+  const pinned = ui.settings.inspectorPinned;
+  const open = !!node || !!focus || pinned;
+
+  const closable = !!node || !!focus;
+  const actions = (
+    <span className="panel-actions">
+      <button
+        className="icon-button"
+        aria-label={pinned ? "Unpin panel" : "Pin panel"}
+        aria-pressed={pinned}
+        data-tip={pinned ? "Unpin: show only for a selection" : "Pin: keep the panel open"}
+        onClick={() => ui.set({ inspectorPinned: !pinned })}
+      >
+        {pinned ? <PinOff size={15} strokeWidth={1.6} /> : <Pin size={15} strokeWidth={1.6} />}
+      </button>
+      {closable && (
+        <button
+          className="icon-button"
+          aria-label="Close"
+          data-tip="Close  Esc"
+          onClick={() => {
+            dispatch({ type: "select", id: null });
+            ui.setFocus(null);
+          }}
+        >
+          <X size={15} />
+        </button>
+      )}
+    </span>
+  );
+
+  const content = node ? (
+    <ElementPanel node={node} actions={actions} />
+  ) : focus?.kind === "page" ? (
+    <PageFocusPanel page={focus.page} actions={actions} />
+  ) : (
+    <PagePanel actions={actions} />
+  );
+  // While animating out, keep showing what was there instead of an empty panel.
+  const last = useRef<ReactNode>(null);
+  if (open) last.current = content;
+
   return (
-    <aside className="panel inspector">
+    <aside className="panel inspector" data-open={open} inert={!open || undefined} aria-hidden={!open || undefined}>
       <PanelResizer />
-      {node ? <ElementPanel node={node} /> : <PagePanel />}
+      {open ? content : last.current}
     </aside>
   );
 }
@@ -81,7 +135,7 @@ function PanelResizer() {
   );
 }
 
-function ElementPanel({ node }: { node: ElementNode }) {
+function ElementPanel({ node, actions }: { node: ElementNode; actions: ReactNode }) {
   const { state, dispatch } = useEditor();
   const [tab, setTab] = useState<"content" | "style">("content");
   const def = getDefinition(node.type);
@@ -98,9 +152,7 @@ function ElementPanel({ node }: { node: ElementNode }) {
           <strong>{def?.label ?? node.type}</strong>
           <code>{node.zone ? `in the ${node.zone} · ` : ""}{node.id}</code>
         </div>
-        <button className="icon-button" title="Deselect (Esc)" onClick={() => dispatch({ type: "select", id: null })}>
-          <X size={15} />
-        </button>
+        {actions}
       </header>
       <div className="class-field">
         <span className="row-label">Classes</span>
@@ -150,7 +202,7 @@ function ElementPanel({ node }: { node: ElementNode }) {
   );
 }
 
-function PagePanel() {
+function PagePanel({ actions }: { actions: ReactNode }) {
   const { state, dispatch } = useEditor();
   const { doc } = state;
 
@@ -162,8 +214,9 @@ function PagePanel() {
         </span>
         <div className="panel-title">
           <strong>Document</strong>
-          <span className="muted">Default page settings · select an element to edit it</span>
+          <span className="muted">Title, default page settings and CSS</span>
         </div>
+        {actions}
       </header>
       <div className="panel-body">
         <PageSettingsForm
@@ -197,4 +250,81 @@ function PagePanel() {
       </div>
     </>
   );
+}
+
+/** One page: its section's settings, or the document's page settings for the first section. */
+function PageFocusPanel({ page, actions }: { page: number; actions: ReactNode }) {
+  const { state, dispatch } = useEditor();
+  const ui = useUi();
+  const { doc } = state;
+  const sections = useMemo(() => sectionsOf(doc), [doc]);
+  const pages = ui.layout?.layout ?? [];
+  const layout = pages[page - 1];
+  const section = sections[layout?.section ?? 0] ?? sections[0];
+  const numbers = pages.flatMap((p, i) => (p.section === section.index ? [i + 1] : []));
+  const range = numbers.length > 1 ? `pages ${numbers[0]}–${numbers[numbers.length - 1]}` : `page ${numbers[0] ?? page}`;
+  const first = layout?.fragments[0];
+  const firstIndex = first ? doc.elements.findIndex((n) => n.id === first.nodeId) : -1;
+
+  return (
+    <>
+      <header className="panel-header">
+        <span className="panel-icon">
+          <StickyNote size={15} />
+        </span>
+        <div className="panel-title">
+          <strong>Page {page}</strong>
+          <span className="muted">
+            {section.breakId ? `Section ${section.index + 1} · ${range}` : sections.length > 1 ? `Section 1 · ${range}` : "Document page settings"}
+          </span>
+        </div>
+        {actions}
+      </header>
+      <div className="panel-body">
+        {section.breakId ? (
+          <SectionField
+            value={section.overrides}
+            onChange={(value) => dispatch({ type: "updateProps", id: section.breakId!, patch: { section: value } })}
+          />
+        ) : (
+          <>
+            <p className="muted section-note">
+              {sections.length > 1
+                ? "These are the document's page settings: they apply to every page outside a section of its own."
+                : "These are the document's page settings: they apply to every page."}
+            </p>
+            <PageSettingsForm
+              value={resolvePage(doc.page)}
+              onChange={(patch) => dispatch({ type: "updatePage", patch })}
+              cssPath="inmemory://paged/sections/default.css"
+            />
+            {page > 1 && firstIndex >= 0 && (
+              <button
+                className="btn"
+                onClick={() =>
+                  dispatch({
+                    type: "insertNode",
+                    node: { id: newId(), type: "page-break", props: { section: {} }, style: {} },
+                    index: firstIndex,
+                  })
+                }
+              >
+                <SeparatorHorizontal size={14} /> Start a new section on this page
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Keeps the inspector's focus in step with the selection: selecting an element replaces it. */
+export function useFocusFollowsSelection() {
+  const { state } = useEditor();
+  const ui = useUi();
+  const { setFocus } = ui;
+  useEffect(() => {
+    if (state.selectedId) setFocus(null);
+  }, [state.selectedId, setFocus]);
 }

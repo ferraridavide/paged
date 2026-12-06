@@ -30,6 +30,8 @@ interface Props {
   mode: Mode;
   pagesRef: RefObject<HTMLDivElement | null>;
   onLayout?: (stats: LayoutStats) => void;
+  /** A "Page 3" label above each page that selects it, like a frame name in a design tool. */
+  pageLabels?: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ interface Props {
  * the same layout, computed by our paginator from a hidden, unpaginated
  * "measure flow" of the document in print mode.
  */
-export const PagedDocument = memo(function PagedDocument({ mode, pagesRef, onLayout }: Props) {
+export const PagedDocument = memo(function PagedDocument({ mode, pagesRef, onLayout, pageLabels = false }: Props) {
   const { state, dispatch } = useEditor();
   const { doc, selectedId } = state;
   // One hidden measure flow per section (each has its own content width).
@@ -372,8 +374,16 @@ export const PagedDocument = memo(function PagedDocument({ mode, pagesRef, onLay
             {...dndHandlers}
           >
             {pages.map((page, i) => (
+              <Fragment key={i}>
+              {pageLabels && (
+                <PageLabel
+                  number={i + 1}
+                  section={sections[page.section] ?? sections[0]}
+                  sectionCount={sections.length}
+                  startsSection={i === 0 || pages[i - 1].section !== page.section}
+                />
+              )}
               <Page
-                key={i}
                 page={page}
                 section={sections[page.section] ?? sections[0]}
                 visible={visible.has(i)}
@@ -389,6 +399,7 @@ export const PagedDocument = memo(function PagedDocument({ mode, pagesRef, onLay
                 onUpdate={onUpdate}
                 empty={i === 0 && mode === "edit" && flowNodes.length === 0}
               />
+              </Fragment>
             ))}
           </div>
         </LayoutContext.Provider>
@@ -427,6 +438,31 @@ export interface PageProps {
   onUpdate?: (id: string, patch: Record<string, unknown>) => void;
   /** Show the "empty document" hint on this page. */
   empty?: boolean;
+}
+
+/**
+ * Sits in the gap above a page without taking space (zero height, and a negative
+ * margin that cancels the flex gap it adds), so pages never move.
+ */
+function PageLabel({ number, section, sectionCount, startsSection }: { number: number; section: Section; sectionCount: number; startsSection: boolean }) {
+  const { dispatch, state } = useEditor();
+  const ui = useUi();
+  const selected = ui.focus?.kind === "page" && ui.focus.page === number && !state.selectedId;
+  return (
+    <div className="pd-page-label" style={{ width: `${sectionBox(section).width}mm` }}>
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => {
+          dispatch({ type: "select", id: null });
+          ui.setFocus({ kind: "page", page: number });
+        }}
+      >
+        Page {number}
+        {sectionCount > 1 && startsSection && <span> · Section {section.index + 1}</span>}
+      </button>
+    </div>
+  );
 }
 
 export function Page({ page, section, visible, number, total, info: pageInfo, doc, byId, indexOf, mode, selectedId, dropIndex, onUpdate, empty }: PageProps) {

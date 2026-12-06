@@ -202,6 +202,7 @@ export function useCommands() {
         ui.openStudio(null);
         ui.set({ inspector: true });
         dispatch({ type: "select", id: null });
+        ui.setFocus({ kind: "document" });
       },
     },
 
@@ -313,6 +314,7 @@ export function useCommands() {
       run: () => {
         (document.activeElement as HTMLElement | null)?.blur();
         dispatch({ type: "select", id: null });
+        ui.setFocus(null);
       },
     },
 

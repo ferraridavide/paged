@@ -33,8 +33,10 @@ document.
 
 Each element on the page (heading, paragraph, list, table, image or custom component) is a React
 component with an edit mode and a print mode. Edit, Preview and print use the same page layout,
-computed by a custom paginator (not Paged.js). The interface has a menu bar, context menus, an
-inspector, a status bar with zoom, and keyboard shortcuts.
+computed by a custom paginator (not Paged.js). The interface keeps out of the document's way: a
+top bar and a status bar float over the canvas, the inspector opens beside the page for whatever you
+select (pin it to keep it docked), and everything else is in the ··· menu next to the document's
+title, right-click menus and keyboard shortcuts.
 
 ## Features
 
@@ -80,7 +82,9 @@ once: components that draw at runtime save their print still when they first app
 **3. Try the basics**
 
 Click text to edit it. Select words to show the format bar. Right-click a page or an element for
-its menu. ⌘/ lists the keyboard shortcuts; ⌘P prints or saves as PDF.
+its menu. Click the "Page 2" label above a page (or its margin) for that page's settings, and the
+document icon in the top bar for the document's. ⌘/ lists the keyboard shortcuts; ⌘P prints or
+saves as PDF.
 
 **4. (Optional) Connect Google Drive**
 
@@ -122,8 +126,8 @@ heading also starts a paragraph below.
 ### Built-in elements
 
 Heading, Text, List, Table, Image, Divider, Spacer, Page break, and **Page number & title**
-(left/centre/right text with `{page}`, `{pages}` and `{title}` tokens). Insert them from the Insert
-menu or by right-clicking.
+(left/centre/right text with `{page}`, `{pages}` and `{title}` tokens). Insert them from ··· →
+Insert or by right-clicking.
 
 ### Common tasks
 
@@ -143,10 +147,9 @@ menu or by right-clicking.
 <img src="docs/assets/component-studio.png" alt="The component studio editing the sample Callout component: a file tree with index.tsx, callout.css, tones.ts and an SVG asset, the TSX source in Monaco, a live print preview of the callout, and Tone/Title/Body controls" width="760">
 </div>
 
-Documents carry their own React components. **Using** one happens in the document (Insert menu or
+Documents carry their own React components. **Using** one happens in the document (··· → Insert or
 right-click → Insert above/below, then edit its props in the inspector). **Building** one happens in
-the **component studio**, opened from the Components menu, right-click → Edit component…, or the
-components pill in the status bar.
+the **component studio**, opened from ··· → Components or right-click → Edit component….
 
 | Area | What it does |
 |---|---|
@@ -411,7 +414,7 @@ Measured locally on a dev build with a 67-page stress document:
 | [`src/layout/`](src/layout/) | The paginator (`paginate.ts`), sections, and caret preservation across re-layouts |
 | [`src/render/`](src/render/) | Measure flow, page rendering for Edit and Preview (`PagedDocument.tsx`), and print |
 | [`src/elements/`](src/elements/) | One file per built-in element, plus the registry |
-| [`src/editor/`](src/editor/) | Menu bar, commands and shortcuts, inspector, format bar, context menus, status bar |
+| [`src/editor/`](src/editor/) | Top bar and its ··· menu, commands and shortcuts, inspector, format bar, context menus, status bar |
 | [`src/studio/`](src/studio/) | The component studio: file explorer, code, preview, controls, configuration |
 | [`src/custom/`](src/custom/) | Compiling custom components, the `@paged/sdk` they import, per-module consoles |
 | [`src/drive/`](src/drive/) | Google Drive open and save |

@@ -10,6 +10,8 @@ export interface UiSettings {
   /** Outline elements under the pointer in Edit mode. */
   hoverOutlines: boolean;
   inspector: boolean;
+  /** Keep the inspector docked and open; otherwise it floats over the canvas and shows only for a selection. */
+  inspectorPinned: boolean;
   /** Width of the inspector panel in px (drag its left edge; double-click resets). */
   inspectorWidth: number;
   zoom: number;
@@ -22,11 +24,18 @@ const DEFAULTS: UiSettings = {
   boxModel: true,
   hoverOutlines: true,
   inspector: true,
+  inspectorPinned: false,
   inspectorWidth: INSPECTOR_WIDTH.default,
   zoom: 1,
 };
 const KEY = "paged-editor:ui";
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+
+/**
+ * What the inspector shows when no element is selected: the whole document or
+ * one page (its section's settings). Null closes the floating inspector.
+ */
+export type PanelFocus = { kind: "document" } | { kind: "page"; page: number } | null;
 
 export interface LayoutInfo {
   layout: PageLayout[];
@@ -45,6 +54,8 @@ interface UiContextValue {
   /** Latest pagination result, for printing and the status bar. */
   layout: LayoutInfo | null;
   setLayout: (info: LayoutInfo) => void;
+  focus: PanelFocus;
+  setFocus: (focus: PanelFocus) => void;
   shortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
   /** Copied element and copied style, for Edit → Paste / Paste style. */
@@ -67,6 +78,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [studio, openStudio] = useState<string | null>(null);
   const [layout, setLayoutState] = useState<LayoutInfo | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [focus, setFocus] = useState<PanelFocus>(null);
   const [clipboard, setClipboardState] = useState<{ node?: ElementNode; style?: StyleMap }>({});
   const setClipboard = useCallback(
     (patch: { node?: ElementNode; style?: StyleMap }) => setClipboardState((c) => ({ ...c, ...patch })),
@@ -113,6 +125,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
         openStudio,
         layout,
         setLayout,
+        focus,
+        setFocus,
         shortcutsOpen,
         setShortcutsOpen,
         clipboard,

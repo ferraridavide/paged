@@ -1,5 +1,5 @@
 /**
- * One menu system for the whole app: menu bar dropdowns and right-click
+ * One menu system for the whole app: the top bar's ··· menu and right-click
  * context menus. Supports icons, shortcuts, checkmarks, submenus, separators
  * and keyboard navigation.
  */
@@ -95,6 +95,7 @@ export function MenuProvider({ children }: { children: ReactNode }) {
     const onDown = (e: MouseEvent) => {
       const t = e.target as Element | null;
       if (t?.closest(".menu")) return;
+      // A menu button (source "menubar:…", inside .menubar) toggles its own menu.
       if (current.source?.startsWith("menubar:") && t?.closest(".menubar")) return;
       close();
     };
@@ -194,15 +195,43 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
     if (root && pos.visible) ref.current?.focus({ preventScroll: true });
   }, [root, pos.visible]);
 
-  // Hover intent: moving diagonally towards an open submenu crosses sibling
-  // items, so changes to the open submenu wait a moment and are cancelled if
-  // the pointer reaches the submenu.
+  // Hover intent ("safe triangle"): moving diagonally towards an open submenu
+  // crosses sibling items. Only while the pointer is heading for the submenu
+  // does switching wait (and the wait is cancelled if it gets there); any
+  // other move switches at once.
   const intent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const later = (fn: () => void) => {
-    clearTimeout(intent.current);
-    intent.current = setTimeout(fn, sub ? 220 : 0);
-  };
+  const trail = useRef<{ x: number; y: number }[]>([]);
   useEffect(() => () => clearTimeout(intent.current), []);
+  const headingToSub = () => {
+    const subEl = ref.current?.nextElementSibling;
+    const pts = trail.current;
+    if (!sub || !subEl?.classList.contains("menu") || pts.length < 2) return false;
+    const from = pts[0];
+    const to = pts[pts.length - 1];
+    const r = subEl.getBoundingClientRect();
+    const edge = r.left >= to.x ? r.left : r.right;
+    // Is the pointer inside the triangle between where it was and the submenu's near edge?
+    const a = { x: edge, y: r.top - 4 };
+    const b = { x: edge, y: r.bottom + 4 };
+    const side = (p: { x: number; y: number }, q: { x: number; y: number }, t: { x: number; y: number }) =>
+      (q.x - p.x) * (t.y - p.y) - (q.y - p.y) * (t.x - p.x);
+    const d1 = side(from, a, to);
+    const d2 = side(a, b, to);
+    const d3 = side(b, from, to);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
+  const hoverItem = (i: number, item: ActionItem, target: HTMLElement) => {
+    const go = () => {
+      clearTimeout(intent.current);
+      setActive(i);
+      if (item.submenu && !item.disabled) openSub(i, target);
+      else setSub(null);
+    };
+    if (sub && sub.index === i) return clearTimeout(intent.current);
+    if (!sub || !headingToSub()) return go();
+    clearTimeout(intent.current);
+    intent.current = setTimeout(go, 150);
+  };
 
   const openSub = (index: number, target: HTMLElement) => {
     clearTimeout(intent.current);
@@ -271,6 +300,11 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
         style={{ left: pos.left, top: pos.top, visibility: pos.visible ? "visible" : "hidden" }}
         onKeyDown={onKeyDown}
         onMouseEnter={onEnter}
+        onMouseMove={(e) => {
+          const t = trail.current;
+          t.push({ x: e.clientX, y: e.clientY });
+          if (t.length > 4) t.shift();
+        }}
         onMouseDown={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -284,16 +318,9 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
               role="menuitem"
               aria-disabled={item.disabled}
               className={`menu-item${i === active ? " is-active" : ""}${item.disabled ? " is-disabled" : ""}${item.danger ? " is-danger" : ""}`}
-              onMouseEnter={(e) => {
-                const target = e.currentTarget;
-                if (sub && sub.index === i) return clearTimeout(intent.current);
-                later(() => {
-                  setActive(i);
-                  if (item.submenu && !item.disabled) openSub(i, target);
-                  else setSub(null);
-                });
-                if (!sub) setActive(i);
-              }}
+              onMouseEnter={(e) => hoverItem(i, item, e.currentTarget)}
+              // Still waiting on a sibling, but no longer heading for the submenu: switch now.
+              onMouseMove={(e) => sub && sub.index !== i && active !== i && hoverItem(i, item, e.currentTarget)}
               onClick={(e) => choose(item, i, e.currentTarget)}
             >
               <span className="menu-icon">{item.checked ? <Check size={14} /> : Icon ? <Icon size={14} /> : null}</span>
@@ -323,37 +350,5 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
         />
       )}
     </>
-  );
-}
-
-/** Application menu bar: click a title to open its menu; hover switches while one is open. */
-export function MenuBar({ menus }: { menus: { title: string; items: () => MenuItem[] }[] }) {
-  const { open, close, current } = useMenu();
-  const openMenu = (title: string, items: () => MenuItem[], el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    open({ items: items(), x: r.left, y: r.bottom + 2, source: `menubar:${title}` });
-  };
-  const activeTitle = current?.source?.startsWith("menubar:") ? current.source.slice(8) : null;
-
-  return (
-    <nav className="menubar" role="menubar">
-      {menus.map((m) => (
-        <button
-          key={m.title}
-          role="menuitem"
-          className={`menubar-item${activeTitle === m.title ? " is-open" : ""}`}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            if (activeTitle === m.title) close();
-            else openMenu(m.title, m.items, e.currentTarget);
-          }}
-          onMouseEnter={(e) => {
-            if (activeTitle && activeTitle !== m.title) openMenu(m.title, m.items, e.currentTarget);
-          }}
-        >
-          {m.title}
-        </button>
-      ))}
-    </nav>
   );
 }
