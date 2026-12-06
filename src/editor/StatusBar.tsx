@@ -21,8 +21,14 @@ export function StatusBar() {
     <footer className="status-bar">
       <div className="status-group" data-float>
       <span>
-        {ui.layout ? `${ui.layout.pages} page${ui.layout.pages === 1 ? "" : "s"}` : "Laying out…"}
-        {sectionCount > 1 && <span className="status-dim"> · {sectionCount} sections</span>}
+        {!ui.docReady || !ui.layout ? (
+          "Loading…"
+        ) : (
+          <>
+            {`${ui.layout.pages} page${ui.layout.pages === 1 ? "" : "s"}`}
+            {sectionCount > 1 && <span className="status-dim"> · {sectionCount} sections</span>}
+          </>
+        )}
       </span>
       </div>
       <span className="status-spacer" />

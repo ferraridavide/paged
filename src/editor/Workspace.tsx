@@ -3,12 +3,16 @@ import { useEditor } from "../model/store";
 import { PagedDocument } from "../render/PagedDocument";
 import { useFocusFollowsSelection } from "./Inspector";
 import { useUi } from "./ui";
+import { useDocumentSettled } from "./useDocumentSettled";
 
 /**
  * The pages. Edit and Preview render the same layout; Preview drops the editing chrome.
  *
  * Clicking the backdrop clears the selection (and closes a floating inspector);
  * clicking a page's bare margin, or its label above it, selects that page.
+ *
+ * A freshly loaded document is laid out out of sight, behind a spinner, and
+ * shown once it has settled, so its pages don't jump about as components compile.
  */
 export function Workspace() {
   const { state, dispatch } = useEditor();
@@ -16,6 +20,7 @@ export function Workspace() {
   const pagesRef = useRef<HTMLDivElement>(null);
   const mode = ui.settings.mode === "edit" ? "edit" : "print";
   useFocusFollowsSelection();
+  const settled = useDocumentSettled();
 
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -34,11 +39,19 @@ export function Workspace() {
   const focusedPage = ui.focus?.kind === "page" && !state.selectedId && mode === "edit" ? ui.focus.page : null;
 
   return (
-    <div className="canvas" onMouseDown={onMouseDown}>
+    <>
+    {!settled && (
+      <div className="canvas-loading" role="status">
+        <span className="spinner" aria-hidden />
+        <span className="visually-hidden">Loading the document</span>
+      </div>
+    )}
+    <div className={`canvas${settled ? "" : " is-loading"}`} onMouseDown={onMouseDown} aria-busy={!settled}>
       {focusedPage !== null && (
         <style>{`.canvas .pd-page[data-page="${focusedPage}"] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-page); }`}</style>
       )}
       <PagedDocument mode={mode} pagesRef={pagesRef} onLayout={ui.setLayout} pageLabels={mode === "edit"} />
     </div>
+    </>
   );
 }

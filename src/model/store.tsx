@@ -50,6 +50,8 @@ export interface EditorState {
    * removes it when empty (no undo step) or records it as one edit.
    */
   ephemeral: string | null;
+  /** Counts documents loaded (New, Open, sample, Drive), so the canvas can wait for each to settle. */
+  loads: number;
 }
 
 const COALESCE_MS = 1000;
@@ -307,6 +309,7 @@ export function reducer(current: EditorState, action: Action): EditorState {
     future: [],
     lastEdit: key ? { key, at: now } : null,
     ephemeral: action.type === "load" ? null : state.ephemeral,
+    loads: action.type === "load" ? state.loads + 1 : state.loads,
   };
 }
 
@@ -408,6 +411,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     lastInserted: null,
     lastEdit: null,
     ephemeral: null,
+    loads: 0,
   }));
 
   // Autosave, debounced.

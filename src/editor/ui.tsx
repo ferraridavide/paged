@@ -56,6 +56,9 @@ interface UiContextValue {
   setLayout: (info: LayoutInfo) => void;
   focus: PanelFocus;
   setFocus: (focus: PanelFocus) => void;
+  /** False while a freshly loaded document is still settling (see useDocumentSettled). */
+  docReady: boolean;
+  setDocReady: (ready: boolean) => void;
   shortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
   /** Copied element and copied style, for Edit → Paste / Paste style. */
@@ -79,6 +82,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [layout, setLayoutState] = useState<LayoutInfo | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [focus, setFocus] = useState<PanelFocus>(null);
+  const [docReady, setDocReady] = useState(false);
   const [clipboard, setClipboardState] = useState<{ node?: ElementNode; style?: StyleMap }>({});
   const setClipboard = useCallback(
     (patch: { node?: ElementNode; style?: StyleMap }) => setClipboardState((c) => ({ ...c, ...patch })),
@@ -127,6 +131,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
         setLayout,
         focus,
         setFocus,
+        docReady,
+        setDocReady,
         shortcutsOpen,
         setShortcutsOpen,
         clipboard,
