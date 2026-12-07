@@ -113,18 +113,13 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
   box-shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 8px 20px -10px rgba(20, 20, 20, 0.22);
 }
 
-/* Breadcrumb: ¶ / [doc] title ··· */
+/* Breadcrumb: ¶ / title ··· */
 .crumbs { gap: 8px; padding: 3px 4px; font-size: 15px; }
 .crumb-mark {
   display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px;
   background: var(--ink); color: white; font: 15px/1 var(--serif);
 }
 .crumb-sep { color: var(--faint); font-size: 16px; }
-.crumb-doc {
-  display: grid; place-items: center; flex: none; width: 26px; height: 26px; margin: 0 -5px 0 -3px; padding: 0;
-  border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer;
-}
-.crumb-doc[aria-pressed="true"] { background: rgba(20, 20, 20, 0.08); color: var(--text); }
 .crumb-link {
   border: 0; background: none; padding: 3px 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer;
   color: var(--muted); font-size: 15px; white-space: nowrap;
@@ -132,7 +127,7 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
 .crumb-current { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
 .crumb-current svg { color: var(--muted); }
 /* The title input grows with its text: an invisible copy in the same grid cell sets the width. */
-.crumb-title { display: inline-grid; min-width: 0; max-width: 420px; }
+.crumb-title { display: inline-grid; min-width: 0; max-width: 420px; margin-left: -6px; }
 .crumb-title::after,
 .crumb-title input { grid-area: 1 / 1; padding: 3px 6px; font: inherit; font-weight: 500; letter-spacing: -0.01em; }
 .crumb-title::after { content: attr(data-value) " "; visibility: hidden; white-space: pre; overflow: hidden; }
@@ -144,7 +139,7 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
 .crumbs .bar-menu { margin-left: -6px; }
 .crumbs .bar-button { width: 26px; height: 26px; }
 @media (hover: hover) {
-  .crumb-doc:hover, .crumb-link:hover { background: rgba(20, 20, 20, 0.06); color: var(--text); }
+  .crumb-link:hover { background: rgba(20, 20, 20, 0.06); color: var(--text); }
   .crumb-title input:hover:not(:focus) { background: rgba(20, 20, 20, 0.05); }
 }
 
@@ -158,7 +153,7 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
 }
 .bar-button[aria-pressed="true"] { background: rgba(20, 20, 20, 0.08); color: var(--text); }
 .bar-button:disabled { opacity: 0.4; cursor: default; }
-.bar-button:focus-visible, .crumb-doc:focus-visible, .crumb-link:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.bar-button:focus-visible, .crumb-link:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 @media (hover: hover) {
   .bar-button:hover:not(:disabled) { background: rgba(20, 20, 20, 0.06); color: var(--text); }
 }

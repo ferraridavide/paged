@@ -82,8 +82,8 @@ once: components that draw at runtime save their print still when they first app
 **3. Try the basics**
 
 Click text to edit it. Select words to show the format bar. Right-click a page or an element for
-its menu. Click the "Page 2" label above a page (or its margin) for that page's settings, and the
-document icon in the top bar for the document's. ⌘/ lists the keyboard shortcuts; ⌘P prints or
+its menu. Click the "Page 2" label above a page (or its margin) for that page's settings, or choose
+File › Document settings in the ··· menu for the document's. ⌘/ lists the keyboard shortcuts; ⌘P prints or
 saves as PDF.
 
 **4. (Optional) Connect Google Drive**

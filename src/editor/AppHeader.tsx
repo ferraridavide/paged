@@ -263,7 +263,7 @@ function ModeSwitch({ c }: { c: Commands }) {
   );
 }
 
-/** ¶ / [document] title ··· — or ¶ / document / component in the studio. */
+/** ¶ / title ··· — or ¶ / document / component in the studio. */
 function Crumbs({ menu }: { menu: React.ReactNode }) {
   const { state, dispatch } = useEditor();
   const ui = useUi();
@@ -293,7 +293,6 @@ function Crumbs({ menu }: { menu: React.ReactNode }) {
         </>
       ) : (
         <>
-          <DocumentButton />
           {/* Grows with its text: an invisible copy in the same grid cell sets the width. */}
           <span className="crumb-title" data-value={title || "Untitled"}>
             <input
@@ -309,28 +308,5 @@ function Crumbs({ menu }: { menu: React.ReactNode }) {
       )}
       {menu}
     </nav>
-  );
-}
-
-/** The document icon in the breadcrumb: opens the document's settings in the inspector. */
-function DocumentButton() {
-  const { state, dispatch } = useEditor();
-  const ui = useUi();
-  const on = ui.focus?.kind === "document" && !state.selectedId;
-  return (
-    <button
-      type="button"
-      className="crumb-doc"
-      aria-label="Document settings"
-      aria-pressed={on}
-      data-tip="Document settings"
-      onClick={() => {
-        ui.set({ inspector: true });
-        dispatch({ type: "select", id: null });
-        ui.setFocus(on ? null : { kind: "document" });
-      }}
-    >
-      <FileText size={15} strokeWidth={1.6} aria-hidden />
-    </button>
   );
 }

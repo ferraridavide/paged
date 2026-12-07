@@ -196,7 +196,7 @@ export function useCommands() {
       run: () => ui.layout && printPages(doc, ui.layout.layout),
     },
     pageSetup: {
-      label: "Page setup…",
+      label: "Document settings…",
       icon: Settings,
       run: () => {
         ui.openStudio(null);
