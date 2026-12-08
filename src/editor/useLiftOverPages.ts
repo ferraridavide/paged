@@ -15,7 +15,7 @@ export function useLiftOverPages(root: RefObject<HTMLElement | null>) {
     let frame = 0;
     const check = () => {
       frame = 0;
-      const pages = [...app.querySelectorAll<HTMLElement>(".canvas .pd-page")].map((p) => p.getBoundingClientRect());
+      const pages = [...app.querySelectorAll<HTMLElement>(".canvas .pd-page, .library .lib-page")].map((p) => p.getBoundingClientRect());
       for (const el of app.querySelectorAll<HTMLElement>("[data-float]")) {
         const r = el.getBoundingClientRect();
         const over = pages.some((q) => q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right);
@@ -28,11 +28,11 @@ export function useLiftOverPages(root: RefObject<HTMLElement | null>) {
     const ro = new ResizeObserver(schedule);
     const watch = () => {
       ro.disconnect();
-      for (const el of app.querySelectorAll(".canvas, .canvas .pd-pages, [data-float]")) ro.observe(el);
+      for (const el of app.querySelectorAll(".canvas, .canvas .pd-pages, .library, [data-float]")) ro.observe(el);
       schedule();
     };
     watch();
-    // The canvas and the bars are replaced when switching to and from the component studio.
+    // The canvas and the bars are replaced when switching to and from the component studio or the Library.
     const mo = new MutationObserver(watch);
     mo.observe(app, { childList: true });
     app.addEventListener("scroll", schedule, true);

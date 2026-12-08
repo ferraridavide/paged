@@ -25,6 +25,8 @@ export function useAppMenus(c: Commands): AppMenu[] {
       title: "File",
       items: () =>
         tidy([
+        item(c.library),
+        { type: "separator" },
         item(c.newDocument),
         item(c.open),
         item(c.openDrive),
@@ -116,10 +118,13 @@ const MENU_ICONS: Record<string, LucideIcon> = {
  * undo/redo, Edit/Preview and Print on the right. It has no background: its two
  * pills are filled with the canvas grey and lift off a page that scrolls under
  * them (data-float, see useLiftOverPages). In the component studio a
- * "Back to document" button takes the right-hand pill's place.
+ * "Back to document" button takes the right-hand pill's place. The Library
+ * comes before the document, so it has no way back other than opening one.
  */
 export function AppHeader({ commands: c }: { commands: Commands }) {
   const ui = useUi();
+  // No document while one opens, or after another tab took it: just the ¶.
+  const docOpen = useDrive().phase === "open" && !ui.library;
   const menus = useAppMenus(c);
   const menuItems = (): MenuItem[] =>
     tidy([
@@ -133,25 +138,31 @@ export function AppHeader({ commands: c }: { commands: Commands }) {
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <Crumbs menu={<MenuButton id="app" icon={Ellipsis} label="Menu" items={menuItems} />} />
+        <Crumbs
+          onLibrary={c.library.run}
+          bare={!docOpen && !ui.library}
+          menu={docOpen ? <MenuButton id="app" icon={Ellipsis} label="Menu" items={menuItems} /> : null}
+        />
       </div>
       <div className="topbar-right">
-        <div className="bar-float" data-float>
-          {ui.studio ? (
-            <button type="button" className="bar-text" onClick={c.backToDocument.run}>
-              <ArrowLeft size={15} strokeWidth={1.75} aria-hidden />
-              Back to document
-            </button>
-          ) : (
-            <>
-              <CommandButton cmd={c.undo} />
-              <CommandButton cmd={c.redo} />
-              <span className="bar-divider" aria-hidden />
-              <ModeSwitch c={c} />
-              <CommandButton cmd={c.print} label="Print or save as PDF" />
-            </>
-          )}
-        </div>
+        {docOpen && (
+          <div className="bar-float" data-float>
+            {ui.studio ? (
+              <button type="button" className="bar-text" onClick={c.backToDocument.run}>
+                <ArrowLeft size={15} strokeWidth={1.75} aria-hidden />
+                Back to document
+              </button>
+            ) : (
+              <>
+                <CommandButton cmd={c.undo} />
+                <CommandButton cmd={c.redo} />
+                <span className="bar-divider" aria-hidden />
+                <ModeSwitch c={c} />
+                <CommandButton cmd={c.print} label="Print or save as PDF" />
+              </>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );
@@ -246,8 +257,8 @@ function ModeSwitch({ c }: { c: Commands }) {
   );
 }
 
-/** ¶ / title ··· — or ¶ / document / component in the studio. */
-function Crumbs({ menu }: { menu: React.ReactNode }) {
+/** ¶ / title ···, ¶ / document / component in the studio, or ¶ / Library. The ¶ opens the Library. */
+function Crumbs({ menu, onLibrary, bare }: { menu: React.ReactNode; onLibrary: () => void; bare: boolean }) {
   const { state, dispatch } = useEditor();
   const ui = useUi();
   const title = state.doc.title;
@@ -255,41 +266,47 @@ function Crumbs({ menu }: { menu: React.ReactNode }) {
 
   return (
     <nav className="crumbs bar-float" aria-label="Location" data-float>
-      <span className="crumb-mark" aria-hidden>
+      <button type="button" className="crumb-mark" aria-label="Library" data-tip="Library" onClick={onLibrary}>
         ¶
-      </span>
-      <span className="crumb-sep" aria-hidden>
-        /
-      </span>
-      {component ? (
+      </button>
+      {!bare && (
         <>
-          <button type="button" className="crumb-link" onClick={() => ui.openStudio(null)}>
-            {title || "Untitled"}
-          </button>
           <span className="crumb-sep" aria-hidden>
             /
           </span>
-          <span className="crumb-current">
-            <Puzzle size={15} strokeWidth={1.6} aria-hidden />
-            {component.name}
-          </span>
-        </>
-      ) : (
-        <>
-          {/* Grows with its text: an invisible copy in the same grid cell sets the width. */}
-          <span className="crumb-title" data-value={title || "Untitled"}>
-            <input
-              value={title}
-              size={1}
-              placeholder="Untitled"
-              aria-label="Document title"
-              spellCheck={false}
-              onChange={(e) => dispatch({ type: "updateDoc", patch: { title: e.target.value } })}
-            />
-          </span>
+          {ui.library ? (
+            <span className="crumb-current">Library</span>
+          ) : component ? (
+            <>
+              <button type="button" className="crumb-link" onClick={() => ui.openStudio(null)}>
+                {title || "Untitled"}
+              </button>
+              <span className="crumb-sep" aria-hidden>
+                /
+              </span>
+              <span className="crumb-current">
+                <Puzzle size={15} strokeWidth={1.6} aria-hidden />
+                {component.name}
+              </span>
+            </>
+          ) : (
+            <>
+              {/* Grows with its text: an invisible copy in the same grid cell sets the width. */}
+              <span className="crumb-title" data-value={title || "Untitled"}>
+                <input
+                  value={title}
+                  size={1}
+                  placeholder="Untitled"
+                  aria-label="Document title"
+                  spellCheck={false}
+                  onChange={(e) => dispatch({ type: "updateDoc", patch: { title: e.target.value } })}
+                />
+              </span>
+            </>
+          )}
+          {menu}
         </>
       )}
-      {menu}
     </nav>
   );
 }

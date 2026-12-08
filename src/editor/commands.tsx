@@ -20,6 +20,7 @@ import {
   FolderOpen,
   GitCommitHorizontal,
   Keyboard,
+  LayoutGrid,
   Paintbrush,
   PanelRight,
   Pencil,
@@ -104,7 +105,7 @@ export function useCommands() {
   useRegistryVersion();
   const { doc, selectedId } = state;
   const driveIdle = drive.status === "idle";
-  const inDocument = ui.studio === null;
+  const inDocument = ui.studio === null && !ui.library;
   const format = useRichFormat();
   const clipboard = useClipboardActions();
   const canFormat = inDocument && format.active;
@@ -114,15 +115,21 @@ export function useCommands() {
 
   const commands = {
     // File
+    library: {
+      label: "Library",
+      icon: LayoutGrid,
+      // Closes the document: asks first if it has changes not saved to Drive.
+      run: () => {
+        if (!drive.goToLibrary()) return;
+        dispatch({ type: "select", id: null });
+        ui.setFocus(null);
+      },
+    },
     newDocument: {
       label: "New document",
       icon: FilePlus,
-      run: () => {
-        if (!confirm("Start a new, empty document? The current one is replaced (it stays in undo history).")) return;
-        dispatch({ type: "load", doc: blankDocument() });
-        drive.unlink();
-        ui.openStudio(null);
-      },
+      // Asks first only if the current document has changes that would be lost.
+      run: () => drive.startNew(blankDocument()),
     },
     open: {
       label: "Open…",
@@ -133,9 +140,7 @@ export function useCommands() {
         const file = await pickFile(".pdoc,.json,application/zip,application/json");
         if (!file) return;
         try {
-          dispatch({ type: "load", doc: await readDocumentFile(file) });
-          drive.unlink();
-          ui.openStudio(null);
+          drive.openDocument(await readDocumentFile(file));
         } catch (err) {
           alert(`Could not open: ${(err as Error).message}`);
         }
@@ -174,11 +179,7 @@ export function useCommands() {
     loadSample: {
       label: "Load sample document",
       icon: FileText,
-      run: () => {
-        dispatch({ type: "load", doc: sampleDocument() });
-        drive.unlink();
-        ui.openStudio(null);
-      },
+      run: () => drive.startNew(sampleDocument()),
     },
     print: {
       label: "Print / Save as PDF…",
@@ -205,7 +206,7 @@ export function useCommands() {
       icon: Undo2,
       keys: ["mod+z"],
       scope: "page",
-      enabled: state.past.length > 0,
+      enabled: !ui.library && state.past.length > 0,
       run: () => dispatch({ type: "undo" }),
     },
     redo: {
@@ -213,7 +214,7 @@ export function useCommands() {
       icon: Redo2,
       keys: ["mod+shift+z", "mod+y"],
       scope: "page",
-      enabled: state.future.length > 0,
+      enabled: !ui.library && state.future.length > 0,
       run: () => dispatch({ type: "redo" }),
     },
     cut: {

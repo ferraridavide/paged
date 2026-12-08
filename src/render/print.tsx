@@ -12,8 +12,8 @@ import { Page } from "./PagedDocument";
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-/** All pages as static print-mode HTML, from an already computed layout. */
-export function renderPagesHtml(doc: DocumentModel, layout: PageLayout[]) {
+/** All pages (or only page `only`, 0-based) as static print-mode HTML, from an already computed layout. */
+export function renderPagesHtml(doc: DocumentModel, layout: PageLayout[], only?: number) {
   const byId = new Map(doc.elements.map((n) => [n.id, n]));
   const indexOf = new Map(doc.elements.map((n, i) => [n.id, i]));
   const sections = sectionsOf(doc);
@@ -23,7 +23,7 @@ export function renderPagesHtml(doc: DocumentModel, layout: PageLayout[]) {
     <DocContext.Provider value={doc}>
       <LayoutContext.Provider value={{ pages: layout.length, outline }}>
       <div className="pd-pages">
-        {layout.map((page, i) => (
+        {layout.map((page, i) => (only === undefined || only === i) && (
           <Page
             key={i}
             page={page}

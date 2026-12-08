@@ -1,7 +1,9 @@
 /// <reference types="node" />
 import { execSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 /** The commit being built: GitHub Actions sets GITHUB_SHA; locally, ask git. Empty if neither works. */
@@ -14,9 +16,40 @@ function commitHash(): string {
   }
 }
 
+/**
+ * The Library is a view of the editor app at /library (the editor itself is
+ * at /editor/). The dev and preview servers answer /library with the editor's
+ * page; the build writes a copy of it as library.html, which GitHub Pages
+ * serves at /library.
+ */
+function libraryRoute(): Plugin {
+  let outDir = "dist";
+  const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
+    const [path, query] = (req.url ?? "").split("?");
+    if (/^\/library(\/|\.html)?$/.test(path)) req.url = `/editor/index.html${query ? `?${query}` : ""}`;
+    next();
+  };
+  return {
+    name: "library-route",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use(rewrite);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(rewrite);
+    },
+    closeBundle() {
+      const html = readFileSync(join(outDir, "editor/index.html"), "utf8");
+      writeFileSync(join(outDir, "library.html"), html.replace(/(rel="canonical" href="[^"]*\/)editor\/"/, '$1library"'));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
-  // Two pages: the home page at / and the editor at /editor/.
+  plugins: [react(), libraryRoute()],
+  // Two pages: the home page at / and the editor at /editor/ (also served at /library, see libraryRoute).
   appType: "mpa",
   build: {
     rollupOptions: {

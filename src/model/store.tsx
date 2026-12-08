@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
+import { createContext, useContext, useReducer, type Dispatch, type ReactNode } from "react";
 import { getDefinition } from "../elements/registry";
 import { mergeComponents } from "./clipboard";
 import { newId } from "./ids";
-import { sampleDocument } from "./sample";
+import { blankDocument } from "./blank";
 import { propsRuns, runsText } from "./runs";
 import type { ComponentFile, ComponentSource, DocumentModel, ElementNode, PageSettings, StyleMap, Zone } from "./types";
 
@@ -72,7 +72,6 @@ export interface EditorState {
 
 const COALESCE_MS = 1000;
 const HISTORY_LIMIT = 200;
-const STORAGE_KEY = "paged-editor:document";
 
 /** Shallow check: the same elements (by reference) and document fields. */
 function sameDoc(a: DocumentModel, b: DocumentModel) {
@@ -383,7 +382,9 @@ export function reducer(current: EditorState, input: Action): EditorState {
       action.type === "insert" || action.type === "insertNode" || action.type === "duplicate"
         ? (result.selectedId ?? null)
         : state.lastInserted,
-    past: merge ? state.past : [...state.past, state.doc].slice(-HISTORY_LIMIT),
+    // Opening a document starts its own history: undo can't reach into the
+    // previous document, which is saved in the browser under its own entry.
+    past: action.type === "load" ? [] : merge ? state.past : [...state.past, state.doc].slice(-HISTORY_LIMIT),
     future: [],
     lastEdit: key ? { key, at: now } : null,
     ephemeral: action.type === "load" ? null : state.ephemeral,
@@ -477,24 +478,12 @@ export function normalizeDocument(input: DocumentModel | LegacyDocument): Docume
   return { ...doc, elements, customCss: doc.customCss ?? "", components };
 }
 
-function loadInitialDocument(): DocumentModel {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const doc = JSON.parse(raw) as DocumentModel;
-      if (doc?.version === 1 && Array.isArray(doc.elements)) return normalizeDocument(doc);
-    }
-  } catch {
-    // Ignore unreadable storage and fall back to the sample.
-  }
-  return sampleDocument();
-}
-
 const EditorContext = createContext<{ state: EditorState; dispatch: Dispatch<Action> } | null>(null);
 
 export function EditorProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
-    doc: loadInitialDocument(),
+    // A placeholder: the document session (DriveProvider) loads the one in the address.
+    doc: blankDocument(),
     selectedId: null,
     past: [],
     future: [],
@@ -505,21 +494,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     group: null,
   }));
 
-  // Autosave, debounced.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        // An empty ephemeral paragraph isn't content yet.
-        const doc = state.ephemeral
-          ? { ...state.doc, elements: state.doc.elements.filter((n) => n.id !== state.ephemeral || !isEmptyText(n)) }
-          : state.doc;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
-      } catch {
-        // Storage full or blocked: the document still lives in memory.
-      }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [state.doc, state.ephemeral]);
+  // Saving happens per document, in the browser's list (see DriveProvider and localDocs).
 
   // Handy for debugging and performance checks from the browser console.
   if (import.meta.env.DEV) (window as unknown as { __editor: unknown }).__editor = { state, dispatch };

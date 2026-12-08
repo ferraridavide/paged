@@ -79,7 +79,7 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
   transition: grid-template-columns 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 .app.is-pinned { --dock: var(--inspector-width, 304px); }
-.app.no-inspector { --dock: 0px; }
+.app.no-inspector, .app.is-library { --dock: 0px; }
 .app.is-studio {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 52px minmax(0, 1fr);
@@ -115,9 +115,17 @@ p.muted { margin: 0 0 8px; line-height: 1.45; }
 
 /* Breadcrumb: ¶ / title ··· */
 .crumbs { gap: 8px; padding: 3px 4px; font-size: 15px; }
+/* The ¶ mark is the way to the Library. */
 .crumb-mark {
-  display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px;
-  background: var(--ink); color: white; font: 15px/1 var(--serif);
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  background: var(--ink); color: white; font: 15px/1 var(--serif); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease-out, scale 120ms ease-out;
+}
+.crumb-mark:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.crumb-mark:active { scale: 0.94; }
+@media (hover: hover) {
+  .crumb-mark:hover { background: var(--ink-hover); }
 }
 .crumb-sep { color: var(--faint); font-size: 16px; }
 .crumb-link {
@@ -994,3 +1002,87 @@ body.is-resizing-y iframe, body.is-resizing-y .canvas, body.is-resizing-y .studi
 .margin-grid.style-row.is-set .row-label { color: var(--text); font-weight: 500; }
 .pd-edit .hd-page-break.is-section { border-top: 2px solid var(--accent); }
 .pd-edit .hd-page-break.is-section .ed-badge { color: var(--accent); border-color: var(--accent-line); }
+
+/* ---------- Library ----------
+   Opened from the ¶: pages on the same grey desk as the editor, under the floating top
+   bar. Each card is a page (its first page as a picture) with its name below; the
+   pictures sit on a shared baseline so landscape pages line up with portrait ones. */
+
+.library {
+  grid-area: workspace; position: relative; min-width: 0; min-height: 0;
+  overflow: auto; background: var(--desk); padding: 92px 56px 96px;
+}
+.library-inner { max-width: 1080px; margin: 0 auto; }
+.library-section + .library-section { margin-top: 56px; }
+.library-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.library-head .library-heading { margin: 0; }
+.library-heading { margin: 0 0 18px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.library-heading span { color: var(--muted); font-weight: 500; }
+.library-actions { display: flex; gap: 4px; margin-right: -10px; }
+.library-actions .btn { color: var(--text-2); }
+.library-actions .btn svg { color: var(--muted); }
+.library-actions .btn:hover:not(:disabled) { background: rgba(20, 20, 20, 0.06); }
+.library-note { max-width: 520px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; text-wrap: pretty; }
+.library-note p { margin: 0 0 12px; }
+
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 32px 28px; }
+
+.lib-card {
+  display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lib-card.is-placeholder { cursor: default; }
+/* A4 proportions; the page picture stands on the bottom edge. */
+.lib-frame { position: relative; display: flex; align-items: flex-end; justify-content: center; aspect-ratio: 210 / 297; margin-bottom: 12px; }
+.lib-page {
+  display: block; max-width: 100%; max-height: 100%; border-radius: 2px;
+  background: white; box-shadow: var(--shadow-page);
+  transition: box-shadow 150ms ease-out, translate 150ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease-out;
+}
+img.lib-page { opacity: 0; }
+img.lib-page.is-loaded { opacity: 1; }
+.lib-page-new, .lib-page-empty { display: grid; place-items: center; width: 100%; height: 100%; color: var(--faint); }
+.lib-page-new { color: var(--muted); }
+.lib-card.is-placeholder .lib-page { opacity: 0.6; animation: lib-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes lib-pulse { to { opacity: 0.9; } }
+.lib-card.is-busy .lib-page { opacity: 0.55; }
+.lib-spinner { position: absolute; top: 50%; left: 50%; margin: -10px 0 0 -10px; }
+.lib-name { overflow: hidden; font-size: 13px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.lib-meta { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.lib-meta svg { flex: none; color: var(--faint); }
+.lib-meta-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.library-after { margin-top: 32px; }
+.lib-card:focus-visible { outline: none; }
+.lib-card:focus-visible .lib-page { box-shadow: 0 0 0 2px var(--text), var(--shadow-page); }
+@media (hover: hover) {
+  .lib-card:not(.is-placeholder):hover .lib-page {
+    translate: 0 -2px;
+    box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.1), 0 2px 4px rgba(20, 20, 20, 0.05), 0 22px 40px -22px rgba(20, 20, 20, 0.32);
+  }
+}
+.lib-card:not(.is-placeholder):active .lib-page { translate: 0 0; scale: 0.99; }
+@media (prefers-reduced-motion: reduce) {
+  .lib-page { transition: box-shadow 150ms ease-out, opacity 200ms ease-out; }
+  .lib-card:hover .lib-page, .lib-card:active .lib-page { translate: none; scale: none; }
+  .lib-card.is-placeholder .lib-page { animation: none; }
+}
+@media (max-width: 640px) {
+  .library { padding: 80px 20px 64px; }
+  .library-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 24px 16px; }
+}
+
+/* ---------- One tab per document ----------
+   The question when opening a document another tab has, and what that tab shows
+   once it has given it up. */
+
+.session-dialog { width: min(440px, 100%); padding: 22px; }
+.session-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.session-dialog p { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; text-wrap: pretty; }
+.session-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.session-screen {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; text-align: center;
+}
+.session-screen h2 { max-width: 460px; margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.session-screen p { max-width: 400px; margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; text-wrap: pretty; }

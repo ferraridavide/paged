@@ -161,6 +161,11 @@ export async function getAccessToken(hint?: string): Promise<string> {
   });
 }
 
+/** Signed in (in this tab) with a token that hasn't expired: Drive calls won't open a popup. */
+export function hasAccessToken() {
+  return !!token && Date.now() < token.expires - 60_000;
+}
+
 /** Forgets the token and revokes it with Google. */
 export function signOut() {
   if (token && typeof google !== "undefined") google.accounts.oauth2.revoke(token.value, () => {});
@@ -276,10 +281,29 @@ function multipart(metadata: Record<string, unknown>, bytes: Uint8Array, mime: s
   return { body, contentType: `multipart/related; boundary=${boundary}` };
 }
 
+/** URL-safe base64 (RFC 4648 §5), as Drive wants a thumbnail. */
+function base64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/**
+ * Drive can't draw a .pdoc, so it shows the picture the app sends with each
+ * upload (contentHints.thumbnail), in Drive itself and in the Library.
+ */
+export interface Thumbnail {
+  bytes: Uint8Array;
+  mime: string;
+}
+
+const thumbnailHint = (thumbnail?: Thumbnail | null) =>
+  thumbnail ? { contentHints: { thumbnail: { image: base64Url(thumbnail.bytes), mimeType: thumbnail.mime } } } : {};
+
 /** Creates a new .pdoc in Drive, in `folderId` (or My Drive). */
-export async function createFile(name: string, bytes: Uint8Array, folderId?: string): Promise<DriveFile> {
+export async function createFile(name: string, bytes: Uint8Array, folderId?: string, thumbnail?: Thumbnail | null): Promise<DriveFile> {
   const { body, contentType } = multipart(
-    { name, mimeType: PDOC_MIME, ...(folderId ? { parents: [folderId] } : {}) },
+    { name, mimeType: PDOC_MIME, ...(folderId ? { parents: [folderId] } : {}), ...thumbnailHint(thumbnail) },
     bytes,
     PDOC_MIME,
   );
@@ -292,13 +316,59 @@ export async function createFile(name: string, bytes: Uint8Array, folderId?: str
 }
 
 /** Replaces a file's content (a new revision in Drive), keeping its name and type. */
-export async function updateFile(id: string, bytes: Uint8Array, mimeType: string, resourceKey?: string): Promise<DriveFile> {
+export async function updateFile(
+  id: string,
+  bytes: Uint8Array,
+  mimeType: string,
+  resourceKey?: string,
+  thumbnail?: Thumbnail | null,
+): Promise<DriveFile> {
+  const { body, contentType } = multipart(thumbnailHint(thumbnail), bytes, mimeType);
   const res = await driveFetch(
-    `${UPLOAD}/${encodeURIComponent(id)}?${q({ uploadType: "media", fields: FILE_FIELDS })}`,
-    { method: "PATCH", headers: { "Content-Type": mimeType }, body: bytes as BlobPart },
+    `${UPLOAD}/${encodeURIComponent(id)}?${q({ uploadType: "multipart", fields: FILE_FIELDS })}`,
+    { method: "PATCH", headers: { "Content-Type": contentType }, body },
     { id, key: resourceKey },
   );
   return res.json();
+}
+
+/** A document in the Library's "Recent" list. */
+export interface RecentFile extends DriveFile {
+  /** Last change by anyone. */
+  modifiedTime?: string;
+  modifiedByMeTime?: string;
+  viewedByMeTime?: string;
+  /** Short-lived link to Drive's preview picture (the one the app uploaded). */
+  thumbnailLink?: string;
+}
+
+const RECENT_FIELDS = `nextPageToken,files(${FILE_FIELDS},modifiedTime,modifiedByMeTime,viewedByMeTime,thumbnailLink)`;
+
+/**
+ * The Paged Editor documents the user worked on lately, most recent first.
+ * With the drive.file scope, Drive lists only files opened with or created
+ * by this app: exactly the ones worth showing.
+ */
+export async function listRecent(limit = 40): Promise<RecentFile[]> {
+  const res = await driveFetch(
+    `${API}?${q({
+      q: "trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+      orderBy: "recency desc",
+      pageSize: String(limit),
+      includeItemsFromAllDrives: "true",
+      fields: RECENT_FIELDS,
+    })}`,
+  );
+  const { files = [] } = (await res.json()) as { files?: RecentFile[] };
+  // Picked or uploaded files may have Drive's guess at a MIME type: go by the name too.
+  return files.filter((f) => f.mimeType === PDOC_MIME || /\.pdoc$/i.test(f.name));
+}
+
+/** The bytes behind a thumbnailLink, which needs the access token for files that aren't public. */
+export async function fetchThumbnail(url: string): Promise<Blob> {
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${await getAccessToken()}` } });
+  if (!res.ok) throw new DriveError(`Google Drive answered ${res.status}.`, res.status);
+  return res.blob();
 }
 
 export const driveFileUrl = (id: string) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;

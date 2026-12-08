@@ -51,6 +51,12 @@ title, right-click menus and keyboard shortcuts.
 - **Header and footer.** The page margins hold any elements, including page number and title.
 - **Files.** Documents autosave in the browser and save as `.pdoc` (a zip). Opening and saving on
   Google Drive is optional.
+- **Library.** At `/library`, or from the ¶ in the top bar, which closes the document: start a blank
+  document or a template (report, letter, résumé, the sample), or reopen a recent one, autosaved in
+  the browser or opened from Google Drive, each shown by a picture of its first page.
+- **Tabs.** The editor's address names the document (`/editor/?doc=<id>`), so each tab can have its
+  own. A document is open in one tab at a time: opening it in a second tab asks where to continue,
+  and the tab that gives it up saves it and offers the way back to the Library.
 - **Speed.** On a 67-page test document, a pagination pass after an edit takes about 1 to 3 ms
   (measured locally, dev build).
 - **No backend.** The app is static files. It has no accounts and no telemetry.
@@ -309,7 +315,7 @@ component at all: a section with its own Page CSS, `shape-outside`, `column-coun
 ## How it works
 
 ```
-DocumentModel (JSON, in memory + localStorage)
+DocumentModel (JSON, in memory + IndexedDB, one entry per document)
    │
    ├─ measure flow ── every flow element in print mode, unpaginated, hidden,
    │                  at the page content width
@@ -457,7 +463,7 @@ Measured locally on a dev build with a 67-page stress document:
 |---|---|
 | [`index.html`](index.html), [`src/site/`](src/site/) | The home page at `/` |
 | [`editor/index.html`](editor/index.html) | The editor's page, at `/editor/` |
-| [`src/model/`](src/model/) | The document format (`types.ts`), reducer with undo/redo and autosave (`store.tsx`), inline runs, CSS generation, `.pdoc` read/write, the sample document |
+| [`src/model/`](src/model/) | The document format (`types.ts`), reducer with undo/redo (`store.tsx`), inline runs, CSS generation, `.pdoc` read/write, the sample document |
 | [`src/layout/`](src/layout/) | The paginator (`paginate.ts`), sections, and caret preservation across re-layouts |
 | [`src/render/`](src/render/) | Measure flow, page rendering for Edit and Preview (`PagedDocument.tsx`), and print |
 | [`src/elements/`](src/elements/) | One file per built-in element, plus the registry |

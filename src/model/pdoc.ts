@@ -8,6 +8,7 @@
  *     component.json                name, entry file, pinned npm packages
  *     index.tsx, lib/…, assets/…    the component's own files, as written
  *   media/<element-id>-<prop>.<ext> embedded images, out of the JSON
+ *   thumbnail.jpg                   optional: a picture of page 1, for the Library
  *
  * npm packages are referenced by pinned version and loaded from the CDN, not
  * stored in the file.
@@ -66,8 +67,12 @@ export function bytesToDataUrl(bytes: Uint8Array, mime: string) {
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
-export function packDocument(doc: DocumentModel): Uint8Array {
+export const THUMBNAIL_PATH = "thumbnail.jpg";
+
+/** The document as a .pdoc; `thumbnail` is a JPEG of page 1 (see renderPageImage). */
+export function packDocument(doc: DocumentModel, thumbnail?: Uint8Array): Uint8Array {
   const files: Zippable = { mimetype: [strToU8(PDOC_MIME), { level: 0 }] };
+  if (thumbnail) files[THUMBNAIL_PATH] = [thumbnail, { level: 0 }];
   const media: Record<string, string> = {}; // path → mime
 
   const components = doc.components.map((c) => {
@@ -159,6 +164,16 @@ export function unpackDocument(bytes: Uint8Array): DocumentModel {
 
   const { media: _media, ...rest } = raw;
   return normalizeDocument({ ...rest, elements, components } as unknown as DocumentModel);
+}
+
+/** The picture of page 1 saved in a .pdoc, if it has one. */
+export function readThumbnail(bytes: Uint8Array): Uint8Array | null {
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return null;
+  try {
+    return unzipSync(bytes, { filter: (f) => f.name === THUMBNAIL_PATH })[THUMBNAIL_PATH] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Opens a .pdoc (zip) or a plain .json document. */

@@ -29,6 +29,11 @@ const DEFAULTS: UiSettings = {
   zoom: 1,
 };
 const KEY = "paged-editor:ui";
+/** The Library has its own address; the editor's is /editor/. Both are the same app (see vite.config.ts). */
+/** The Library's address; the editor's is /editor/?doc=<id>. Both are the same app (see vite.config.ts). */
+export const LIBRARY_PATH = `${import.meta.env.BASE_URL}library`;
+export const editorPath = (id: string) => `${import.meta.env.BASE_URL}editor/?doc=${encodeURIComponent(id)}`;
+export const atLibrary = () => /\/library(\/|\.html)?$/.test(location.pathname);
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
 
 /**
@@ -51,6 +56,13 @@ interface UiContextValue {
   /** The component open in the studio, or null for the document. */
   studio: string | null;
   openStudio: (id: string | null) => void;
+  /**
+   * The Library (recent documents and templates) is showing instead of the
+   * document. Only the document session changes it, with the address (see
+   * DriveProvider): going to the Library closes the document.
+   */
+  library: boolean;
+  setLibrary: (open: boolean) => void;
   /** Latest pagination result, for printing and the status bar. */
   layout: LayoutInfo | null;
   setLayout: (info: LayoutInfo) => void;
@@ -82,6 +94,7 @@ function load(): UiSettings {
 export function UiProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<UiSettings>(load);
   const [studio, openStudio] = useState<string | null>(null);
+  const [library, setLibrary] = useState(atLibrary);
   const [layout, setLayoutState] = useState<LayoutInfo | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [focus, setFocus] = useState<PanelFocus>(null);
@@ -111,6 +124,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
       }),
     [],
   );
+  useEffect(() => {
+    document.title = library ? "Library · Paged Editor" : "Paged Editor";
+  }, [library]);
+
   const setLayout = useCallback((info: LayoutInfo) => {
     const prev = layoutRef.current;
     if (prev && prev.layout === info.layout && prev.ms === info.ms) return;
@@ -126,6 +143,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
         zoomBy,
         studio,
         openStudio,
+        library,
+        setLibrary,
         layout,
         setLayout,
         focus,

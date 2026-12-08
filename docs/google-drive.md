@@ -32,6 +32,20 @@ Parts 1–7 are enough for **File → Open from Google Drive…** and
   it. Drive keeps the other revision in its version history.
 - **Save to Google Drive as… (⇧⌘S):** pick a folder, and the editor creates
   `<title>.pdoc` there and links the document to the new file.
+- **Previews:** every save sends a picture of page 1 as the file's Drive
+  thumbnail (Drive can't draw a `.pdoc` itself), so Drive and the Library
+  show it. The same picture is stored in the file as `thumbnail.jpg`.
+- **Library (`/library`, or the ¶ in the top bar):** its Recent list has the
+  documents autosaved in the browser and the `.pdoc` files the editor has
+  access to in Drive, most recent first. With `drive.file` that is exactly
+  the files you opened or saved with it. A file that is in both shows once
+  and opens the browser's copy, which keeps changes not yet saved to Drive. A document started there (blank or
+  from a template) saves to Drive: the first ⌘S asks for a folder.
+- **Closing the tab or going to the Library** (which closes the document)
+  with changes not yet saved to Drive asks first; closing the tab while a
+  save is uploading does too.
+- **One tab per document:** opening a Drive file that another tab has open
+  asks where to continue, so two tabs never save different versions of it.
 
 ## 1. Create or choose a project
 
