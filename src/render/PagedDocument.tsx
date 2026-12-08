@@ -3,8 +3,8 @@ import documentCss from "../styles/document.css?raw";
 import { componentsCss, getDefinition, useRegistryVersion } from "../elements/registry";
 import { Ellipsis, GripVertical, Plus } from "lucide-react";
 import { BoxModelOverlay } from "../editor/BoxModelOverlay";
-import { useInsertItems } from "../editor/commands";
 import { useElementMenu, usePageMenu } from "../editor/contextMenus";
+import { insertPanel } from "../editor/InsertPanel";
 import { useUi } from "../editor/ui";
 import { useContextMenu, useMenu } from "../ui/Menu";
 import { restoreCaret, caretRecord } from "../layout/caret";
@@ -656,7 +656,6 @@ function EditBlock({ node, index, selected, zone, dropBefore, dropAfter, childre
 /** Shown on the first page of an empty document. */
 function EmptyHint() {
   const menu = useMenu();
-  const insertItems = useInsertItems();
   return (
     <div className="ed-empty">
       <p>This document is empty.</p>
@@ -664,7 +663,7 @@ function EmptyHint() {
         className="btn btn-primary"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          menu.open({ items: insertItems(undefined), x: r.left, y: r.bottom + 4 });
+          menu.open({ panel: insertPanel({}), x: r.left, y: r.bottom + 4 });
         }}
       >
         <Plus size={14} /> Insert element

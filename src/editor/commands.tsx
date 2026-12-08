@@ -24,13 +24,11 @@ import {
   PanelRight,
   Pencil,
   Pilcrow,
-  Plus,
   Printer,
   Italic,
   RemoveFormatting,
   Strikethrough,
   Underline,
-  Puzzle,
   Redo2,
   Save,
   Scissors,
@@ -46,17 +44,13 @@ import {
 import { useEffect, useRef } from "react";
 import { COMMIT_HASH, COMMIT_URL, REPO_URL } from "../build-info";
 import { useDrive } from "../drive/DriveContext";
-import { ELEMENTS, GROUPS, getCompileStatus, getDefinition, useRegistryVersion } from "../elements/registry";
-import { newId } from "../model/ids";
+import { useRegistryVersion } from "../elements/registry";
 import { packDocument, readDocumentFile } from "../model/pdoc";
 import { blankDocument } from "../model/blank";
 import { sampleDocument } from "../model/sample";
 import { useEditor } from "../model/store";
-import { customType, type Zone } from "../model/types";
 import { printPages } from "../render/print";
-import { newComponent } from "../studio/files";
 import type { MenuItem } from "../ui/Menu";
-import { elementIcon } from "./icons";
 import { useRichFormat } from "./richFormat";
 import { useUi, ZOOM_STEPS } from "./ui";
 import { useClipboardActions } from "./useClipboard";
@@ -436,16 +430,7 @@ export function useCommands() {
       run: () => ui.set({ zoom: 1 }),
     },
 
-    // Components
-    newComponent: {
-      label: "New component…",
-      icon: Plus,
-      run: () => {
-        const id = newId().replace("el_", "c_");
-        dispatch({ type: "addComponent", component: newComponent(id, `Component ${doc.components.length + 1}`) });
-        ui.openStudio(id);
-      },
-    },
+    // Component studio (new components are made from the Insert panel)
     backToDocument: {
       label: "Back to document",
       enabled: !inDocument,
@@ -498,60 +483,6 @@ export function item(cmd: Command, label?: string): MenuItem {
     checked: cmd.checked,
     danger: cmd.danger,
     onSelect: cmd.run,
-  };
-}
-
-/** Insert menu items: built-in elements by group, then the document's components. */
-export function useInsertItems() {
-  const { state, dispatch } = useEditor();
-  const ui = useUi();
-  useRegistryVersion();
-  const { doc } = state;
-
-  /** `zone`: insert into a header/footer zone instead of the body. */
-  return (at: number | undefined, zone?: Zone): MenuItem[] => {
-    const items: MenuItem[] = [];
-    for (const group of GROUPS) {
-      const defs = ELEMENTS.filter((d) => d.group === group);
-      if (!defs.length) continue;
-      items.push({ type: "header", label: group });
-      for (const d of defs) {
-        items.push({
-          label: d.label,
-          icon: elementIcon(d.type),
-          onSelect: () => {
-            ui.set({ mode: "edit" });
-            dispatch({ type: "insert", elementType: d.type, index: at, zone });
-          },
-        });
-      }
-    }
-    items.push({ type: "header", label: "Custom components" });
-    for (const c of doc.components) {
-      const type = customType(c.id);
-      const status = getCompileStatus(type);
-      items.push({
-        label: c.name,
-        icon: Puzzle,
-        disabled: !getDefinition(type),
-        shortcut: undefined,
-        onSelect: () => {
-          ui.set({ mode: "edit" });
-          dispatch({ type: "insert", elementType: type, index: at, zone });
-        },
-        ...(status?.state === "error" ? { label: `${c.name} (failed to compile)` } : {}),
-      });
-    }
-    items.push({
-      label: "New component…",
-      icon: Plus,
-      onSelect: () => {
-        const id = newId().replace("el_", "c_");
-        dispatch({ type: "addComponent", component: newComponent(id, `Component ${doc.components.length + 1}`) });
-        ui.openStudio(id);
-      },
-    });
-    return items;
   };
 }
 

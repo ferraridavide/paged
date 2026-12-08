@@ -27,11 +27,21 @@ export type MenuItem =
       checked?: boolean;
       danger?: boolean;
       submenu?: MenuItem[];
+      /** Opens like a submenu, but shows this content instead of a list (e.g. a gallery). */
+      panel?: (api: PanelApi) => ReactNode;
     }
   | { type: "separator" }
   | { type: "header"; label: string };
 
 export type ActionItem = Extract<MenuItem, { label: string; type?: "item" }>;
+
+/** What a panel's content can do: close every menu, or step back to the list it opened from. */
+export interface PanelApi {
+  close: () => void;
+  back: () => void;
+}
+
+const opensSub = (item: ActionItem) => !!(item.submenu || item.panel);
 
 const isAction = (item: MenuItem): item is ActionItem => item.type === undefined || item.type === "item";
 const isEnabled = (item: MenuItem) => isAction(item) && !item.disabled;
@@ -49,7 +59,9 @@ export function tidy(items: (MenuItem | false | null | undefined)[]): MenuItem[]
 }
 
 interface OpenMenu {
-  items: MenuItem[];
+  items?: MenuItem[];
+  /** Instead of items: custom content, like a submenu's panel. */
+  panel?: (api: PanelApi) => ReactNode;
   x: number;
   y: number;
   /** Identifies who opened it (e.g. a menu bar title), so it can highlight itself. */
@@ -123,7 +135,13 @@ export function MenuProvider({ children }: { children: ReactNode }) {
       {children}
       {current &&
         createPortal(
-          <MenuList key={`${current.x},${current.y},${current.source}`} items={current.items} x={current.x} y={current.y} onClose={close} root />,
+          current.panel ? (
+            <MenuPanel key={`${current.x},${current.y},${current.source}`} x={current.x} y={current.y} onBack={close} autoFocus>
+              {current.panel({ close, back: close })}
+            </MenuPanel>
+          ) : (
+            <MenuList key={`${current.x},${current.y},${current.source}`} items={current.items ?? []} x={current.x} y={current.y} onClose={close} root />
+          ),
           document.body,
         )}
     </MenuContext.Provider>
@@ -170,13 +188,9 @@ interface ListProps {
   onEnter?: () => void;
 }
 
-function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListProps) {
-  const ref = useRef<HTMLDivElement>(null);
+/** Where a menu goes: at (x, y), kept inside the viewport (flipping a submenu to the left of its parent). */
+function useFitInViewport(ref: React.RefObject<HTMLDivElement | null>, x: number, y: number, flipX?: number) {
   const [pos, setPos] = useState({ left: x, top: y, visible: false });
-  const [active, setActive] = useState(-1);
-  const [sub, setSub] = useState<{ index: number; x: number; y: number; flipX: number } | null>(null);
-
-  // Keep the menu inside the viewport.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -188,7 +202,15 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
     let top = y;
     if (top + height > vh - 8) top = Math.max(8, vh - height - 8);
     setPos({ left: Math.max(8, left), top, visible: true });
-  }, [x, y, flipX, root]);
+  }, [ref, x, y, flipX]);
+  return pos;
+}
+
+function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pos = useFitInViewport(ref, x, y, flipX);
+  const [active, setActive] = useState(-1);
+  const [sub, setSub] = useState<{ index: number; x: number; y: number; flipX: number; keyboard?: boolean } | null>(null);
 
   // Take keyboard focus once visible (hidden elements can't be focused).
   useEffect(() => {
@@ -224,7 +246,7 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
     const go = () => {
       clearTimeout(intent.current);
       setActive(i);
-      if (item.submenu && !item.disabled) openSub(i, target);
+      if (opensSub(item) && !item.disabled) openSub(i, target);
       else setSub(null);
     };
     if (sub && sub.index === i) return clearTimeout(intent.current);
@@ -233,15 +255,15 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
     intent.current = setTimeout(go, 150);
   };
 
-  const openSub = (index: number, target: HTMLElement) => {
+  const openSub = (index: number, target: HTMLElement, keyboard = false) => {
     clearTimeout(intent.current);
     const r = target.getBoundingClientRect();
-    setSub({ index, x: r.right - 4, y: r.top - 5, flipX: r.left + 4 });
+    setSub({ index, x: r.right - 4, y: r.top - 5, flipX: r.left + 4, keyboard });
   };
 
   const choose = (item: MenuItem, index: number, target: HTMLElement) => {
     if (!isAction(item) || item.disabled) return;
-    if (item.submenu) return openSub(index, target);
+    if (opensSub(item)) return openSub(index, target, true);
     onClose();
     item.onSelect?.();
   };
@@ -267,7 +289,7 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
       case "ArrowRight": {
         const item = items[active];
         const el = row();
-        if (item && isAction(item) && item.submenu && el) openSub(active, el);
+        if (item && isAction(item) && opensSub(item) && el) openSub(active, el, true);
         break;
       }
       case "ArrowLeft":
@@ -289,6 +311,10 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
   };
 
   const subItem = sub ? items[sub.index] : undefined;
+  const back = () => {
+    setSub(null);
+    ref.current?.focus();
+  };
 
   return (
     <>
@@ -326,7 +352,7 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
               <span className="menu-icon">{item.checked ? <Check size={14} /> : Icon ? <Icon size={14} /> : null}</span>
               <span className="menu-label">{item.label}</span>
               {item.shortcut && <span className="menu-shortcut">{formatShortcut(item.shortcut)}</span>}
-              {item.submenu && <ChevronRight size={14} className="menu-chevron" />}
+              {opensSub(item) && <ChevronRight size={14} className="menu-chevron" />}
             </div>
           );
         })}
@@ -343,12 +369,75 @@ function MenuList({ items, x, y, onClose, flipX, root, onBack, onEnter }: ListPr
           y={sub.y}
           flipX={sub.flipX}
           onClose={onClose}
-          onBack={() => {
-            setSub(null);
-            ref.current?.focus();
-          }}
+          onBack={back}
         />
       )}
+      {sub && subItem && isAction(subItem) && subItem.panel && (
+        <MenuPanel
+          key={sub.index}
+          x={sub.x}
+          y={sub.y}
+          flipX={sub.flipX}
+          onEnter={() => {
+            clearTimeout(intent.current);
+            setActive(sub.index);
+          }}
+          onBack={back}
+          autoFocus={!!sub.keyboard}
+        >
+          {subItem.panel({ close: onClose, back })}
+        </MenuPanel>
+      )}
     </>
+  );
+}
+
+/**
+ * A submenu showing custom content. Escape steps back to the list it opened
+ * from. Opened from the keyboard, it focuses its `[data-autofocus]` control
+ * (else its first button) once visible: hidden elements can't take focus.
+ */
+function MenuPanel({
+  x,
+  y,
+  flipX,
+  onEnter,
+  onBack,
+  autoFocus,
+  children,
+}: {
+  x: number;
+  y: number;
+  flipX?: number;
+  onEnter?: () => void;
+  onBack: () => void;
+  autoFocus: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pos = useFitInViewport(ref, x, y, flipX);
+  useEffect(() => {
+    if (!autoFocus || !pos.visible) return;
+    const el = ref.current;
+    (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: false });
+  }, [autoFocus, pos.visible]);
+  return (
+    <div
+      ref={ref}
+      className="menu menu-panel"
+      style={{ left: pos.left, top: pos.top, visibility: pos.visible ? "visible" : "hidden" }}
+      onMouseEnter={onEnter}
+      onMouseDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onBack();
+        }
+      }}
+    >
+      {children}
+    </div>
   );
 }

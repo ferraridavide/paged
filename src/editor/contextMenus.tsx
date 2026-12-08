@@ -30,7 +30,7 @@ import { stepTarget, useEditor } from "../model/store";
 import { zoneInsertIndex, type Section } from "../layout/sections";
 import type { ElementNode, Zone } from "../model/types";
 import { tidy, type MenuItem } from "../ui/Menu";
-import { useInsertItems } from "./commands";
+import { insertPanel } from "./InsertPanel";
 import { useUi } from "./ui";
 import { useClipboardActions } from "./useClipboard";
 
@@ -38,7 +38,6 @@ import { useClipboardActions } from "./useClipboard";
 export function useElementMenu() {
   const { state, dispatch } = useEditor();
   const ui = useUi();
-  const insertItems = useInsertItems();
   const clipboard = useClipboardActions();
 
   return (node: ElementNode): MenuItem[] => {
@@ -50,8 +49,8 @@ export function useElementMenu() {
 
     return tidy([
       { type: "header", label: `${def?.label ?? node.type}${zone ? ` · in the ${zone}` : ""}` },
-      { label: "Insert above", icon: ArrowUpToLine, submenu: insertItems(index, zone) },
-      { label: "Insert below", icon: ArrowDownToLine, submenu: insertItems(index + 1, zone) },
+      { label: "Insert above", icon: ArrowUpToLine, panel: insertPanel({ at: index, zone }) },
+      { label: "Insert below", icon: ArrowDownToLine, panel: insertPanel({ at: index + 1, zone }) },
       {
         label: "Text below",
         icon: Pilcrow,
@@ -128,7 +127,6 @@ export interface PageTarget {
 export function usePageMenu() {
   const { state, dispatch } = useEditor();
   const ui = useUi();
-  const insertItems = useInsertItems();
   const clipboard = useClipboardActions();
 
   const openSettings = (page: number) => {
@@ -180,7 +178,7 @@ export function usePageMenu() {
         type: "header",
         label: `${zone === "header" ? "Header" : "Footer"}${linked ? ` · same as section ${from + 1}` : ""}`,
       },
-      { label: `Insert into the ${name}`, icon: Plus, submenu: insertItems(at, zone) },
+      { label: `Insert into the ${name}`, icon: Plus, panel: insertPanel({ at, zone }) },
       {
         label: `Paste into the ${name}`,
         icon: ClipboardPaste,
@@ -211,7 +209,7 @@ export function usePageMenu() {
   return (target?: PageTarget): MenuItem[] => [
     ...(target?.zone ? zoneItems(target, target.zone) : []),
     ...(target ? sectionItems(target) : []),
-    { label: "Insert at end", icon: Plus, submenu: insertItems(undefined) },
+    { label: "Insert at end", icon: Plus, panel: insertPanel({}) },
     {
       label: "Paste at end",
       icon: ClipboardPaste,

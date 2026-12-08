@@ -156,9 +156,11 @@ Insert or by right-clicking.
 <img src="docs/assets/component-studio.png" alt="The component studio editing the sample Chart component: a file tree with index.tsx, draw.ts and chart.css, the TSX source in Monaco, a live print preview of a bar chart, and Type/Data controls" width="760">
 </div>
 
-Documents carry their own React components. **Using** one happens in the document (··· → Insert or
-right-click → Insert above/below, then edit its props in the inspector). **Building** one happens in
-the **component studio**, opened from ··· → Components or right-click → Edit component….
+Documents carry their own React components. **Using** one happens in the document: ··· → Insert
+(or right-click → Insert above/below) shows the built-in elements and, below them, the document's
+components, each with a live preview; click one to insert it, then edit its props in the
+inspector. **Building** one happens in the **component studio**: the ⚙︎ on a component in the
+Insert panel, "New component…" at its foot, or right-click → Edit component….
 
 | Area | What it does |
 |---|---|

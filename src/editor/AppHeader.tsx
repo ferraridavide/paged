@@ -1,20 +1,19 @@
 import { ArrowLeft, CircleHelp, Ellipsis, Eye, FileText, Pencil, Plus, Puzzle, Type, type LucideIcon } from "lucide-react";
 import { useDrive } from "../drive/DriveContext";
-import { getCompileStatus } from "../elements/registry";
 import { useEditor } from "../model/store";
-import { customType } from "../model/types";
-import { formatShortcut, tidy, useMenu, type MenuItem } from "../ui/Menu";
-import { item, useInsertItems, type Command, type Commands } from "./commands";
+import { formatShortcut, tidy, useMenu, type MenuItem, type PanelApi } from "../ui/Menu";
+import { insertPanel } from "./InsertPanel";
+import { item, type Command, type Commands } from "./commands";
 import { useUi, ZOOM_STEPS } from "./ui";
 
-export type AppMenu = { title: string; items: () => MenuItem[] };
+/** A submenu of the ··· menu: a list of items, or a panel (Insert). */
+export type AppMenu = { title: string } & ({ items: () => MenuItem[] } | { panel: (api: PanelApi) => React.ReactNode });
 
 /** The app's menus, shown as submenus of the ··· menu beside the document title. */
 export function useAppMenus(c: Commands): AppMenu[] {
   const { state } = useEditor();
   const ui = useUi();
   const drive = useDrive();
-  const insertItems = useInsertItems();
   const { doc, selectedId } = state;
   const after = (() => {
     const i = doc.elements.findIndex((n) => n.id === selectedId);
@@ -62,7 +61,8 @@ export function useAppMenus(c: Commands): AppMenu[] {
         item(c.deselect),
       ],
     },
-    { title: "Insert", items: () => [item(c.textBelow), { type: "separator" }, ...insertItems(after, doc.elements.find((n) => n.id === selectedId)?.zone)] },
+    // Below the selection, in its zone; else at the end.
+    { title: "Insert", panel: insertPanel({ at: after, zone: doc.elements.find((n) => n.id === selectedId)?.zone }, c.textBelow) },
     {
       title: "Format",
       items: () => [
@@ -98,24 +98,6 @@ export function useAppMenus(c: Commands): AppMenu[] {
         },
       ],
     },
-    {
-      title: "Components",
-      items: () =>
-        tidy([
-          doc.components.length > 0 && { type: "header", label: "Open in the component studio" },
-          ...doc.components.map(
-            (comp): MenuItem => ({
-              label: getCompileStatus(customType(comp.id))?.state === "error" ? `${comp.name} (failing)` : comp.name,
-              icon: Puzzle,
-              checked: ui.studio === comp.id,
-              onSelect: () => ui.openStudio(comp.id),
-            }),
-          ),
-          { type: "separator" },
-          item(c.newComponent),
-          ui.studio !== null && item(c.backToDocument),
-        ]),
-    },
     { title: "Help", items: () => [item(c.shortcuts), { type: "separator" }, item(c.github), item(c.privacy), item(c.terms), item(c.commit)] },
   ];
 }
@@ -126,7 +108,6 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   Insert: Plus,
   Format: Type,
   View: Eye,
-  Components: Puzzle,
   Help: CircleHelp,
 };
 
@@ -142,9 +123,11 @@ export function AppHeader({ commands: c }: { commands: Commands }) {
   const menus = useAppMenus(c);
   const menuItems = (): MenuItem[] =>
     tidy([
-      ...menus.filter((m) => m.title !== "Help").map((m): MenuItem => ({ label: m.title, icon: MENU_ICONS[m.title], submenu: m.items() })),
+      ...menus
+        .filter((m) => m.title !== "Help")
+        .map((m): MenuItem => ({ label: m.title, icon: MENU_ICONS[m.title], ...("panel" in m ? { panel: m.panel } : { submenu: m.items() }) })),
       { type: "separator" },
-      ...menus.filter((m) => m.title === "Help").map((m): MenuItem => ({ label: m.title, icon: MENU_ICONS.Help, submenu: m.items() })),
+      ...menus.filter((m) => m.title === "Help").map((m): MenuItem => ({ label: m.title, icon: MENU_ICONS.Help, ...("panel" in m ? { panel: m.panel } : { submenu: m.items() }) })),
     ]);
 
   return (
