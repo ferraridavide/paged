@@ -59,6 +59,7 @@ import type { MenuItem } from "../ui/Menu";
 import { elementIcon } from "./icons";
 import { useRichFormat } from "./richFormat";
 import { useUi, ZOOM_STEPS } from "./ui";
+import { useClipboardActions } from "./useClipboard";
 
 /**
  * When a shortcut may fire:
@@ -76,6 +77,11 @@ export interface Command {
   enabled?: boolean;
   checked?: boolean;
   danger?: boolean;
+  /**
+   * The shortcut is the browser's own (copy, cut, paste): it is shown, but
+   * the browser's clipboard events run it, not the keydown handler.
+   */
+  native?: boolean;
   run: () => void;
 }
 
@@ -106,18 +112,11 @@ export function useCommands() {
   const driveIdle = drive.status === "idle";
   const inDocument = ui.studio === null;
   const format = useRichFormat();
+  const clipboard = useClipboardActions();
   const canFormat = inDocument && format.active;
   const index = doc.elements.findIndex((n) => n.id === selectedId);
   const node = index >= 0 ? doc.elements[index] : null;
   const hasSelection = inDocument && node !== null;
-  const after = index >= 0 ? index + 1 : undefined;
-
-  /** Pastes next to the selection, into the same zone (header, footer or body). */
-  const paste = (at?: number) => {
-    const copied = ui.clipboard.node;
-    if (!copied) return;
-    dispatch({ type: "insertNode", node: { ...structuredClone(copied), id: newId() }, index: at, zone: node?.zone });
-  };
 
   const commands = {
     // File
@@ -227,29 +226,26 @@ export function useCommands() {
       label: "Cut element",
       icon: Scissors,
       keys: ["mod+x"],
-      scope: "selection",
+      native: true,
       enabled: hasSelection,
-      run: () => {
-        if (!node) return;
-        ui.setClipboard({ node });
-        dispatch({ type: "remove", id: node.id });
-      },
+      run: () => node && clipboard.cut(node),
     },
     copy: {
       label: "Copy element",
       icon: Copy,
       keys: ["mod+c"],
-      scope: "selection",
+      native: true,
       enabled: hasSelection,
-      run: () => node && ui.setClipboard({ node }),
+      run: () => node && clipboard.copy(node),
     },
     paste: {
-      label: "Paste element",
+      label: "Paste",
       icon: ClipboardPaste,
       keys: ["mod+v"],
-      scope: "selection",
-      enabled: inDocument && !!ui.clipboard.node,
-      run: () => paste(after),
+      native: true,
+      enabled: inDocument,
+      // Below the selection, in its zone; else at the end of the body.
+      run: () => void clipboard.paste(),
     },
     duplicate: {
       label: "Duplicate",
@@ -281,15 +277,15 @@ export function useCommands() {
       keys: ["mod+alt+c"],
       scope: "selection",
       enabled: hasSelection && Object.keys(node?.style ?? {}).length > 0,
-      run: () => node && ui.setClipboard({ style: { ...node.style } }),
+      run: () => node && ui.setCopiedStyle({ ...node.style }),
     },
     pasteStyle: {
       label: "Paste style",
       icon: Paintbrush,
       keys: ["mod+alt+v"],
       scope: "selection",
-      enabled: hasSelection && !!ui.clipboard.style,
-      run: () => node && ui.clipboard.style && dispatch({ type: "updateStyle", id: node.id, style: { ...ui.clipboard.style } }),
+      enabled: hasSelection && !!ui.copiedStyle,
+      run: () => node && ui.copiedStyle && dispatch({ type: "updateStyle", id: node.id, style: { ...ui.copiedStyle } }),
     },
     clearStyle: {
       label: "Clear style",
@@ -592,7 +588,7 @@ export function useKeyboardShortcuts(commands: Record<string, Command>) {
       const inField = !!t?.matches?.("input, textarea, select") || !!t?.closest?.(".monaco-editor");
       const inText = !!t?.isContentEditable;
       for (const cmd of Object.values(ref.current)) {
-        if (!cmd.keys?.some((k) => matches(e, k))) continue;
+        if (cmd.native || !cmd.keys?.some((k) => matches(e, k))) continue;
         const scope = cmd.scope ?? "selection";
         if (scope === "page" && inField) continue;
         if (scope === "selection" && (inField || inText)) continue;

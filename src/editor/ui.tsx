@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PageLayout } from "../layout/paginate";
-import type { ElementNode, StyleMap } from "../model/types";
+import type { StyleMap } from "../model/types";
 
 /** View settings, remembered between sessions. */
 export interface UiSettings {
@@ -61,9 +61,12 @@ interface UiContextValue {
   setDocReady: (ready: boolean) => void;
   shortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
-  /** Copied element and copied style, for Edit → Paste / Paste style. */
-  clipboard: { node?: ElementNode; style?: StyleMap };
-  setClipboard: (patch: { node?: ElementNode; style?: StyleMap }) => void;
+  /**
+   * The style copied with Copy style, for Paste style. Elements themselves go
+   * through the system clipboard (see useClipboard).
+   */
+  copiedStyle: StyleMap | null;
+  setCopiedStyle: (style: StyleMap | null) => void;
 }
 
 const UiContext = createContext<UiContextValue | null>(null);
@@ -83,11 +86,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [focus, setFocus] = useState<PanelFocus>(null);
   const [docReady, setDocReady] = useState(false);
-  const [clipboard, setClipboardState] = useState<{ node?: ElementNode; style?: StyleMap }>({});
-  const setClipboard = useCallback(
-    (patch: { node?: ElementNode; style?: StyleMap }) => setClipboardState((c) => ({ ...c, ...patch })),
-    [],
-  );
+  const [copiedStyle, setCopiedStyle] = useState<StyleMap | null>(null);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
@@ -135,8 +134,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
         setDocReady,
         shortcutsOpen,
         setShortcutsOpen,
-        clipboard,
-        setClipboard,
+        copiedStyle,
+        setCopiedStyle,
       }}
     >
       {children}

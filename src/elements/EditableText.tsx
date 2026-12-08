@@ -76,6 +76,7 @@ export function EditableText({
     spellCheck: true,
     "data-placeholder": placeholder,
     "data-editable": "",
+    "data-multiline": multiline ? "" : undefined,
     "data-caret-key": caretKey,
     "data-caret-base": caretBase ?? 0,
     onInput: (e: React.FormEvent<HTMLElement>) => {

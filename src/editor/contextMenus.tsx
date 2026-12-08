@@ -32,12 +32,14 @@ import type { ElementNode, Zone } from "../model/types";
 import { tidy, type MenuItem } from "../ui/Menu";
 import { useInsertItems } from "./commands";
 import { useUi } from "./ui";
+import { useClipboardActions } from "./useClipboard";
 
 /** Right-click menu for an element on the page (edit or preview). */
 export function useElementMenu() {
   const { state, dispatch } = useEditor();
   const ui = useUi();
   const insertItems = useInsertItems();
+  const clipboard = useClipboardActions();
 
   return (node: ElementNode): MenuItem[] => {
     const index = state.doc.elements.findIndex((n) => n.id === node.id);
@@ -45,9 +47,6 @@ export function useElementMenu() {
     const zone = node.zone;
     const componentId = node.type.startsWith("custom:") ? node.type.slice("custom:".length) : null;
     const hasStyle = Object.keys(node.style).length > 0;
-    const pasteAt = (at: number) =>
-      ui.clipboard.node &&
-      dispatch({ type: "insertNode", node: { ...structuredClone(ui.clipboard.node), id: newId() }, index: at, zone });
 
     return tidy([
       { type: "header", label: `${def?.label ?? node.type}${zone ? ` · in the ${zone}` : ""}` },
@@ -67,13 +66,10 @@ export function useElementMenu() {
         label: "Cut",
         icon: Scissors,
         shortcut: "mod+x",
-        onSelect: () => {
-          ui.setClipboard({ node });
-          dispatch({ type: "remove", id: node.id });
-        },
+        onSelect: () => clipboard.cut(node),
       },
-      { label: "Copy", icon: Copy, shortcut: "mod+c", onSelect: () => ui.setClipboard({ node }) },
-      { label: "Paste below", icon: ClipboardPaste, shortcut: "mod+v", disabled: !ui.clipboard.node, onSelect: () => pasteAt(index + 1) },
+      { label: "Copy", icon: Copy, shortcut: "mod+c", onSelect: () => clipboard.copy(node) },
+      { label: "Paste below", icon: ClipboardPaste, shortcut: "mod+v", onSelect: () => clipboard.paste({ index: index + 1, zone }) },
       { label: "Duplicate", icon: CopyPlus, shortcut: "mod+d", onSelect: () => dispatch({ type: "duplicate", id: node.id }) },
       { type: "separator" },
       {
@@ -91,13 +87,13 @@ export function useElementMenu() {
         onSelect: () => dispatch({ type: "step", id: node.id, by: 1 }),
       },
       { type: "separator" },
-      { label: "Copy style", icon: Paintbrush, shortcut: "mod+alt+c", disabled: !hasStyle, onSelect: () => ui.setClipboard({ style: { ...node.style } }) },
+      { label: "Copy style", icon: Paintbrush, shortcut: "mod+alt+c", disabled: !hasStyle, onSelect: () => ui.setCopiedStyle({ ...node.style }) },
       {
         label: "Paste style",
         icon: Paintbrush,
         shortcut: "mod+alt+v",
-        disabled: !ui.clipboard.style,
-        onSelect: () => ui.clipboard.style && dispatch({ type: "updateStyle", id: node.id, style: { ...ui.clipboard.style } }),
+        disabled: !ui.copiedStyle,
+        onSelect: () => ui.copiedStyle && dispatch({ type: "updateStyle", id: node.id, style: { ...ui.copiedStyle } }),
       },
       { label: "Clear style", icon: Eraser, disabled: !hasStyle, onSelect: () => dispatch({ type: "updateStyle", id: node.id, style: {} }) },
       { type: "separator" },
@@ -133,6 +129,7 @@ export function usePageMenu() {
   const { state, dispatch } = useEditor();
   const ui = useUi();
   const insertItems = useInsertItems();
+  const clipboard = useClipboardActions();
 
   const openSettings = (page: number) => {
     ui.set({ inspector: true });
@@ -187,10 +184,7 @@ export function usePageMenu() {
       {
         label: `Paste into the ${name}`,
         icon: ClipboardPaste,
-        disabled: !ui.clipboard.node,
-        onSelect: () =>
-          ui.clipboard.node &&
-          dispatch({ type: "insertNode", node: { ...structuredClone(ui.clipboard.node), id: newId() }, index: at, zone }),
+        onSelect: () => clipboard.paste({ index: at, zone }),
       },
       linked &&
         nodes.length > 0 && {
@@ -221,10 +215,7 @@ export function usePageMenu() {
     {
       label: "Paste at end",
       icon: ClipboardPaste,
-      disabled: !ui.clipboard.node,
-      onSelect: () =>
-        ui.clipboard.node &&
-        dispatch({ type: "insertNode", node: { ...structuredClone(ui.clipboard.node), id: newId() }, index: state.doc.elements.length }),
+      onSelect: () => clipboard.paste({ index: state.doc.elements.reduce((last, n, i) => (n.zone ? last : i), -1) + 1 }),
     },
     { type: "separator" },
 

@@ -9,6 +9,7 @@ import { useRichFormat } from "./editor/richFormat";
 import { ShortcutsDialog } from "./editor/ShortcutsDialog";
 import { StatusBar } from "./editor/StatusBar";
 import { useUi } from "./editor/ui";
+import { useClipboardEvents } from "./editor/useClipboard";
 import { useLiftOverPages } from "./editor/useLiftOverPages";
 import { Workspace } from "./editor/Workspace";
 import { ComponentStudio } from "./studio/ComponentStudio";
@@ -26,6 +27,7 @@ export default function App() {
   const format = useRichFormat();
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardShortcuts(commands);
+  useClipboardEvents();
   useComponentCompiler();
   useLiftOverPages(ref);
 

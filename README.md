@@ -108,7 +108,7 @@ right-click menus and shortcuts match. ⌘ is Ctrl on Windows and Linux.
 | ⇧⌘O · ⇧⌘S | Open from Google Drive · save to Google Drive as… |
 | ⌘P | Print / save as PDF |
 | ⌘Z · ⇧⌘Z | Undo · redo (typing is coalesced into one step) |
-| ⌘X · ⌘C · ⌘V · ⌘D | Cut, copy, paste, duplicate the selected element |
+| ⌘X · ⌘C · ⌘V · ⌘D | Cut, copy, paste (elements, markdown, images), duplicate the selected element |
 | ⌥↑ · ⌥↓ | Move the element up or down |
 | ⌥⌘C · ⌥⌘V | Copy style · paste style |
 | ⌘↩ | New paragraph below the selected element |
@@ -118,6 +118,15 @@ right-click menus and shortcuts match. ⌘ is Ctrl on Windows and Linux.
 | ⌘\ | Show or hide the inspector |
 | ⌘= · ⌘- · ⌘0 | Zoom in, zoom out, actual size |
 | ⌘/ | All keyboard shortcuts |
+
+Copy and paste use the system clipboard, so elements move between documents, browser tabs and
+other Paged editors. A copied element carries every custom component it uses (files, packages,
+settings). Pasting reuses a component the document already has with the same source, and adds a
+renamed copy when one with the same id differs. Other apps get the elements as HTML and markdown.
+Pasted markdown or plain text becomes headings, paragraphs (bold, italic, strikethrough, code),
+lists, tables, quotes, code blocks, images, dividers and `\pagebreak`s. Inside a paragraph, it goes in
+at the caret, splitting the paragraph around any blocks. A pasted image becomes an image element.
+See [`src/editor/useClipboard.ts`](src/editor/useClipboard.ts).
 
 Clicking empty space between or after elements starts a paragraph there. It
 is kept only if you type into it (one undo step), otherwise it disappears. Enter at the end of a

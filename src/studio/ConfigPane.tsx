@@ -1,10 +1,12 @@
-import { X } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cdnUrl, isCodeFile } from "../custom/compile";
-import { getCompileStatus, useRegistryVersion } from "../elements/registry";
+import { getCompileStatus, getDefinition, useRegistryVersion } from "../elements/registry";
+import { newId } from "../model/ids";
 import { useEditor } from "../model/store";
 import { customType, type ComponentSource } from "../model/types";
 import { Row, Select, TextInput } from "../editor/fields/inputs";
+import { useClipboardActions } from "../editor/useClipboard";
 import { fetchVersions } from "./files";
 
 /**
@@ -18,6 +20,14 @@ export function ConfigPane({ comp, onDeleted }: { comp: ComponentSource; onDelet
   const imported = new Set(status?.packages ?? []);
   const usages = state.doc.elements.filter((n) => n.type === customType(comp.id)).length;
   const codeFiles = Object.keys(comp.files).filter(isCodeFile).sort();
+  const clipboard = useClipboardActions();
+
+  // The component, with one element using it (when it compiles), so pasting into a document shows it.
+  const copy = () => {
+    const def = getDefinition(customType(comp.id));
+    const created = def?.create();
+    clipboard.copyComponent(comp, created ? { id: newId(), type: customType(comp.id), props: created.props, style: created.style ?? {} } : null);
+  };
 
   const setDeps = (dependencies: Record<string, string>) =>
     dispatch({ type: "updateComponent", id: comp.id, patch: { dependencies } });
@@ -50,6 +60,9 @@ export function ConfigPane({ comp, onDeleted }: { comp: ComponentSource; onDelet
           <p className="muted">
             Element type <code>{customType(comp.id)}</code> · used by {usages} element{usages === 1 ? "" : "s"} in this document.
           </p>
+          <button className="btn" onClick={copy} title="Copy its files, packages and an element using it, to paste into any document">
+            <Copy size={14} aria-hidden /> Copy component
+          </button>
         </section>
 
         <section>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
 import { getDefinition } from "../elements/registry";
+import { mergeComponents } from "./clipboard";
 import { newId } from "./ids";
 import { sampleDocument } from "./sample";
 import { propsRuns, runsText } from "./runs";
@@ -13,6 +14,13 @@ export type Action =
   /** Insert several nodes at once (one undo step), e.g. copying a linked header into a section. */
   | { type: "insertNodes"; nodes: ElementNode[]; index: number }
   | { type: "removeMany"; ids: string[] }
+  /**
+   * Pastes elements as one undo step: merges the components they use into the
+   * document's (see mergeComponents) and inserts them at `index`, in `zone`.
+   * With `replace`, they take the place of that element instead (a paragraph
+   * split around pasted blocks). The last one is selected.
+   */
+  | { type: "paste"; nodes: ElementNode[]; components: ComponentSource[]; index: number; zone?: Zone; replace?: string }
   | { type: "updateProps"; id: string; patch: Record<string, unknown> }
   | { type: "updateStyle"; id: string; style: StyleMap }
   | { type: "setClasses"; id: string; classes: string[] }
@@ -84,6 +92,18 @@ function applyToDoc(state: EditorState, action: Action): { doc: DocumentModel; s
     case "insertNodes": {
       const elements = [...doc.elements.slice(0, action.index), ...action.nodes, ...doc.elements.slice(action.index)];
       return { doc: { ...doc, elements } };
+    }
+    case "paste": {
+      const { added, types } = mergeComponents(doc.components, action.components);
+      const nodes = action.nodes.map((n) => withZone(types.has(n.type) ? { ...n, type: types.get(n.type)! } : n, action.zone));
+      const replaced = action.replace ? doc.elements.findIndex((n) => n.id === action.replace) : -1;
+      const index = replaced >= 0 ? replaced : Math.max(0, Math.min(doc.elements.length, action.index));
+      const elements = [...doc.elements.slice(0, index), ...nodes, ...doc.elements.slice(replaced >= 0 ? index + 1 : index)];
+      if (!nodes.length && !added.length && replaced < 0) return null;
+      return {
+        doc: { ...doc, elements, components: added.length ? [...doc.components, ...added] : doc.components },
+        selectedId: nodes.at(-1)?.id ?? (replaced >= 0 ? null : state.selectedId),
+      };
     }
     case "removeMany": {
       const ids = new Set(action.ids);
@@ -241,8 +261,9 @@ function keepsEphemeral(action: Action, id: string) {
   }
 }
 
-export function reducer(current: EditorState, action: Action): EditorState {
-  const state = current.ephemeral && !keepsEphemeral(action, current.ephemeral) ? settle(current) : current;
+export function reducer(current: EditorState, input: Action): EditorState {
+  const state = current.ephemeral && !keepsEphemeral(input, current.ephemeral) ? settle(current) : current;
+  const action = shiftForSettled(current, state, input);
 
   switch (action.type) {
     case "select":
@@ -311,6 +332,17 @@ export function reducer(current: EditorState, action: Action): EditorState {
     ephemeral: action.type === "load" ? null : state.ephemeral,
     loads: action.type === "load" ? state.loads + 1 : state.loads,
   };
+}
+
+/**
+ * Indexes in an action refer to the document as the caller saw it. Settling
+ * may have just dropped an empty ephemeral paragraph: indexes after it move up one.
+ */
+function shiftForSettled(before: EditorState, after: EditorState, action: Action): Action {
+  if (action.type !== "paste" || before.doc === after.doc || !before.ephemeral) return action;
+  const removed = before.doc.elements.findIndex((n) => n.id === before.ephemeral);
+  const gone = removed >= 0 && !after.doc.elements.some((n) => n.id === before.ephemeral);
+  return gone && removed < action.index ? { ...action, index: action.index - 1 } : action;
 }
 
 /** The node, placed in `zone` (or the body when it's undefined). */
