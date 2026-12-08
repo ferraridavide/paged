@@ -248,12 +248,21 @@ function coalesceKey(action: Action): string | null {
 
 const isEmptyText = (n: ElementNode | undefined) => !!n && n.type === "text" && !runsText(propsRuns(n.props)).trim();
 
-/** Ends the ephemeral paragraph: drops it if still empty, otherwise records it as one undo step. */
-function settle(state: EditorState): EditorState {
+/** Actions that put something in the body (or replace the document): an empty document's caret paragraph makes way for them. */
+const addsContent = (action: Action | undefined) =>
+  !!action && ["insert", "insertNode", "insertNodes", "paste", "duplicate", "load", "undo", "redo", "placeEphemeral"].includes(action.type);
+
+/**
+ * Ends the ephemeral paragraph: drops it if still empty, otherwise records it
+ * as one undo step. An empty document keeps it, as its caret paragraph,
+ * unless `action` is about to put something else in the body.
+ */
+function settle(state: EditorState, action?: Action): EditorState {
   if (!state.ephemeral) return state;
   const id = state.ephemeral;
   const node = state.doc.elements.find((n) => n.id === id);
   const without = { ...state.doc, elements: state.doc.elements.filter((n) => n.id !== id) };
+  if (node && !node.zone && isEmptyText(node) && !addsContent(action) && !without.elements.some((n) => !n.zone)) return state;
   if (!node || isEmptyText(node)) {
     return {
       ...state,
@@ -283,7 +292,7 @@ function keepsEphemeral(action: Action, id: string) {
 }
 
 export function reducer(current: EditorState, input: Action): EditorState {
-  const state = current.ephemeral && !keepsEphemeral(input, current.ephemeral) ? settle(current) : current;
+  const state = current.ephemeral && !keepsEphemeral(input, current.ephemeral) ? settle(current, input) : current;
   const action = shiftForSettled(current, state, input);
 
   switch (action.type) {
@@ -309,7 +318,7 @@ export function reducer(current: EditorState, input: Action): EditorState {
       let index = action.index;
       const previous = state.ephemeral ? state.doc.elements.findIndex((n) => n.id === state.ephemeral) : -1;
       const removed = previous >= 0 && isEmptyText(state.doc.elements[previous]);
-      const base = settle(state);
+      const base = settle(state, action);
       if (removed && previous < index) index--;
       const node = withZone({ id: newId(), type: "text", props: { runs: [] }, style: {} }, action.zone);
       const elements = [...base.doc.elements.slice(0, index), node, ...base.doc.elements.slice(index)];
@@ -387,7 +396,8 @@ export function reducer(current: EditorState, input: Action): EditorState {
  * may have just dropped an empty ephemeral paragraph: indexes after it move up one.
  */
 function shiftForSettled(before: EditorState, after: EditorState, action: Action): Action {
-  if (action.type !== "paste" || before.doc === after.doc || !before.ephemeral) return action;
+  const placing = action.type === "paste" || action.type === "insert" || action.type === "insertNode" || action.type === "insertNodes";
+  if (!placing || action.index === undefined || before.doc === after.doc || !before.ephemeral) return action;
   const removed = before.doc.elements.findIndex((n) => n.id === before.ephemeral);
   const gone = removed >= 0 && !after.doc.elements.some((n) => n.id === before.ephemeral);
   return gone && removed < action.index ? { ...action, index: action.index - 1 } : action;

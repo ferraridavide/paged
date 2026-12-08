@@ -30,7 +30,7 @@ import { stepTarget, useEditor } from "../model/store";
 import { zoneInsertIndex, type Section } from "../layout/sections";
 import type { ElementNode, Zone } from "../model/types";
 import { tidy, type MenuItem } from "../ui/Menu";
-import { insertPanel } from "./InsertPanel";
+import { insertPanel, insertTarget } from "./InsertPanel";
 import { useUi } from "./ui";
 import { useClipboardActions } from "./useClipboard";
 
@@ -49,8 +49,8 @@ export function useElementMenu() {
 
     return tidy([
       { type: "header", label: `${def?.label ?? node.type}${zone ? ` · in the ${zone}` : ""}` },
-      { label: "Insert above", icon: ArrowUpToLine, panel: insertPanel({ at: index, zone }) },
-      { label: "Insert below", icon: ArrowDownToLine, panel: insertPanel({ at: index + 1, zone }) },
+      { label: "Insert above", icon: ArrowUpToLine, panel: insertPanel(insertTarget(state.doc, index, zone)) },
+      { label: "Insert below", icon: ArrowDownToLine, panel: insertPanel(insertTarget(state.doc, index + 1, zone)) },
       {
         label: "Text below",
         icon: Pilcrow,
@@ -178,7 +178,7 @@ export function usePageMenu() {
         type: "header",
         label: `${zone === "header" ? "Header" : "Footer"}${linked ? ` · same as section ${from + 1}` : ""}`,
       },
-      { label: `Insert into the ${name}`, icon: Plus, panel: insertPanel({ at, zone }) },
+      { label: `Insert into the ${name}`, icon: Plus, panel: insertPanel(insertTarget(state.doc, at, zone)) },
       {
         label: `Paste into the ${name}`,
         icon: ClipboardPaste,

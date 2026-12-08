@@ -2,7 +2,7 @@ import { ArrowLeft, CircleHelp, Ellipsis, Eye, FileText, Pencil, Plus, Puzzle, T
 import { useDrive } from "../drive/DriveContext";
 import { useEditor } from "../model/store";
 import { formatShortcut, tidy, useMenu, type MenuItem, type PanelApi } from "../ui/Menu";
-import { insertPanel } from "./InsertPanel";
+import { insertPanel, insertTarget } from "./InsertPanel";
 import { item, type Command, type Commands } from "./commands";
 import { useUi, ZOOM_STEPS } from "./ui";
 
@@ -62,7 +62,7 @@ export function useAppMenus(c: Commands): AppMenu[] {
       ],
     },
     // Below the selection, in its zone; else at the end.
-    { title: "Insert", panel: insertPanel({ at: after, zone: doc.elements.find((n) => n.id === selectedId)?.zone }, c.textBelow) },
+    { title: "Insert", panel: insertPanel(insertTarget(doc, after, doc.elements.find((n) => n.id === selectedId)?.zone), c.textBelow) },
     {
       title: "Format",
       items: () => [

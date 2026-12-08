@@ -21,7 +21,7 @@ export const INSPECTOR_WIDTH = { default: 304, min: 240, max: 640 };
 
 const DEFAULTS: UiSettings = {
   mode: "edit",
-  boxModel: true,
+  boxModel: false,
   hoverOutlines: true,
   inspector: true,
   inspectorPinned: false,

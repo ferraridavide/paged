@@ -625,6 +625,7 @@ body.is-resizing iframe, body.is-resizing .canvas { pointer-events: none; }
 /* With the box-model overlay on, it draws the selection; otherwise outline it here. */
 .ed-block.is-selected::after { border-color: transparent; }
 .no-box-model .ed-block.is-selected::after { border: 1.5px solid var(--accent); }
+.no-box-model .ed-block.is-text.is-selected::after { border-color: transparent; }
 
 /* Header and footer zones: outlined with their name on hover, like a word processor. */
 .pd-edit .pd-zone { cursor: text; }
@@ -647,7 +648,7 @@ body.is-resizing iframe, body.is-resizing .canvas { pointer-events: none; }
 .ed-block-bar {
   position: absolute; right: calc(100% + 10px); top: -1px; z-index: 2; display: none; gap: 2px;
 }
-.ed-block:hover > .ed-block-bar, .ed-block.is-selected > .ed-block-bar { display: flex; }
+.ed-block.is-selected > .ed-block-bar { display: flex; }
 .ed-block-bar > * {
   display: grid; place-items: center; width: 20px; height: 22px; padding: 0; border: 0; border-radius: 4px;
   background: transparent; color: var(--faint); cursor: pointer;
@@ -669,6 +670,7 @@ body.is-resizing iframe, body.is-resizing .canvas { pointer-events: none; }
 .ed-bm-border { border-color: rgba(255, 229, 153, 0.66); }
 .ed-bm-padding { border-color: rgba(147, 196, 125, 0.5); }
 .ed-bm-outline { border: 1.5px solid var(--accent) !important; }
+.ed-block.is-text .ed-bm-outline { display: none; }
 
 [data-editable] { outline: none; }
 [data-editable][data-placeholder]:empty::before { content: attr(data-placeholder); color: #a8a29e; pointer-events: none; }
@@ -685,13 +687,6 @@ body.is-resizing iframe, body.is-resizing .canvas { pointer-events: none; }
   outline: 1.5px dashed var(--line-strong); outline-offset: -2px; border-radius: 6px; color: var(--muted);
   font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
 }
-.ed-empty {
-  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 24px; margin-top: 24px;
-  border: 1.5px dashed var(--line-strong); border-radius: 10px; text-align: center;
-  font: 13px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text-2);
-}
-.ed-empty p { margin: 0; }
-
 /* Placeholder for a custom element that is loading or broken (same box in every mode). */
 .hd-placeholder {
   padding: 3mm 4mm; margin: 0 0 1em; border-radius: 4px; background: #f4f4f5; color: var(--muted);

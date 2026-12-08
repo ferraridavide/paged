@@ -1,10 +1,9 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import documentCss from "../styles/document.css?raw";
 import { componentsCss, getDefinition, useRegistryVersion } from "../elements/registry";
-import { Ellipsis, GripVertical, Plus } from "lucide-react";
+import { Ellipsis, GripVertical } from "lucide-react";
 import { BoxModelOverlay } from "../editor/BoxModelOverlay";
 import { useElementMenu, usePageMenu } from "../editor/contextMenus";
-import { insertPanel } from "../editor/InsertPanel";
 import { useUi } from "../editor/ui";
 import { useContextMenu, useMenu } from "../ui/Menu";
 import { restoreCaret, caretRecord } from "../layout/caret";
@@ -313,6 +312,14 @@ export const PagedDocument = memo(function PagedDocument({ mode, pagesRef, onLay
     if (!focusEmptyNear(index, zone, content)) dispatch({ type: "placeEphemeral", index, zone });
   };
 
+  // An empty document has the caret in a paragraph, ready to type (kept until
+  // something else is in the body; see settle in the store).
+  const bodyEmpty = mode === "edit" && flowNodes.length === 0;
+  const hasEphemeral = !!ephemeral && doc.elements.some((n) => n.id === ephemeral);
+  useEffect(() => {
+    if (bodyEmpty && !hasEphemeral) dispatch({ type: "placeEphemeral", index: docRef.current.elements.length });
+  }, [bodyEmpty, hasEphemeral, dispatch]);
+
   // Leaving the ephemeral paragraph (not just the window) settles it.
   const onPagesBlur = (e: React.FocusEvent) => {
     if (!ephemeral || !document.hasFocus()) return;
@@ -397,7 +404,6 @@ export const PagedDocument = memo(function PagedDocument({ mode, pagesRef, onLay
                 selectedId={selectedId}
                 dropIndex={dropIndex}
                 onUpdate={onUpdate}
-                empty={i === 0 && mode === "edit" && flowNodes.length === 0}
               />
               </Fragment>
             ))}
@@ -436,8 +442,6 @@ export interface PageProps {
   selectedId: string | null;
   dropIndex: number | null;
   onUpdate?: (id: string, patch: Record<string, unknown>) => void;
-  /** Show the "empty document" hint on this page. */
-  empty?: boolean;
 }
 
 /**
@@ -465,7 +469,7 @@ function PageLabel({ number, section, sectionCount, startsSection }: { number: n
   );
 }
 
-export function Page({ page, section, visible, number, total, info: pageInfo, doc, byId, indexOf, mode, selectedId, dropIndex, onUpdate, empty }: PageProps) {
+export function Page({ page, section, visible, number, total, info: pageInfo, doc, byId, indexOf, mode, selectedId, dropIndex, onUpdate }: PageProps) {
   const box = sectionBox(section);
   const { width, height, margin: m } = box;
   const attrs = sectionAttrs(section, "pd-page");
@@ -512,7 +516,6 @@ export function Page({ page, section, visible, number, total, info: pageInfo, do
     <section {...pageAttrs}>
       {zone("header")}
       <div className="pd-content" style={{ top: m.top, left: m.left, right: m.right, bottom: m.bottom }}>
-        {empty && <EmptyHint />}
         {page.fragments.map((f) => {
           const node = byId.get(f.nodeId);
           if (!node) return null;
@@ -604,6 +607,8 @@ function EditBlock({ node, index, selected, zone, dropBefore, dropAfter, childre
 
   let className = "ed-block";
   if (selected) className += " is-selected";
+  // Text reads as part of the page: its caret shows the selection, so it has no outline.
+  if (node.type === "text") className += " is-text";
   if (zone) className += " ed-zone";
   if (dropBefore) className += " drop-before";
   if (dropAfter) className += " drop-after";
@@ -649,26 +654,6 @@ function EditBlock({ node, index, selected, zone, dropBefore, dropAfter, childre
       </div>
       {children}
       {selected && settings.boxModel && <BoxModelOverlay containerRef={ref} />}
-    </div>
-  );
-}
-
-/** Shown on the first page of an empty document. */
-function EmptyHint() {
-  const menu = useMenu();
-  return (
-    <div className="ed-empty">
-      <p>This document is empty.</p>
-      <button
-        className="btn btn-primary"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          menu.open({ panel: insertPanel({}), x: r.left, y: r.bottom + 4 });
-        }}
-      >
-        <Plus size={14} /> Insert element
-      </button>
-      <p className="muted">or right-click the page, or use the Insert menu.</p>
     </div>
   );
 }

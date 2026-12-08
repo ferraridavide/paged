@@ -59,9 +59,7 @@ export function tidy(items: (MenuItem | false | null | undefined)[]): MenuItem[]
 }
 
 interface OpenMenu {
-  items?: MenuItem[];
-  /** Instead of items: custom content, like a submenu's panel. */
-  panel?: (api: PanelApi) => ReactNode;
+  items: MenuItem[];
   x: number;
   y: number;
   /** Identifies who opened it (e.g. a menu bar title), so it can highlight itself. */
@@ -135,13 +133,7 @@ export function MenuProvider({ children }: { children: ReactNode }) {
       {children}
       {current &&
         createPortal(
-          current.panel ? (
-            <MenuPanel key={`${current.x},${current.y},${current.source}`} x={current.x} y={current.y} onBack={close} autoFocus>
-              {current.panel({ close, back: close })}
-            </MenuPanel>
-          ) : (
-            <MenuList key={`${current.x},${current.y},${current.source}`} items={current.items ?? []} x={current.x} y={current.y} onClose={close} root />
-          ),
+          <MenuList key={`${current.x},${current.y},${current.source}`} items={current.items} x={current.x} y={current.y} onClose={close} root />,
           document.body,
         )}
     </MenuContext.Provider>
@@ -408,8 +400,8 @@ function MenuPanel({
 }: {
   x: number;
   y: number;
-  flipX?: number;
-  onEnter?: () => void;
+  flipX: number;
+  onEnter: () => void;
   onBack: () => void;
   autoFocus: boolean;
   children: ReactNode;

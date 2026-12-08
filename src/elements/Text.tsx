@@ -35,7 +35,6 @@ function Text({ node, mode, root, update, fragment }: ElementComponentProps<Text
       as="p"
       {...root}
       runs={part}
-      placeholder={fragment?.continued ? undefined : "Start typing…"}
       caretKey={`${node.id}/text`}
       caretBase={from}
       onChange={(next) => update({ runs: replaceRange(runs, from, to, next) })}

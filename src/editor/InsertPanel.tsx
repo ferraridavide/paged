@@ -2,8 +2,7 @@
  * The Insert panel, the one place to add something to the document: the
  * built-in elements, then the document's components with small live
  * previews, and "New component…". Each component's cog opens it in the
- * component studio. The ··· menu, the right-click menus and the empty
- * document's button all open it.
+ * component studio. The ··· menu and the right-click menus open it.
  *
  * Previews render the component as it prints: like its first use in the
  * document, or with its default props when the document doesn't use it.
@@ -22,7 +21,7 @@ import { sectionAttrs, sectionBox, sectionsCss, sectionsOf } from "../layout/sec
 import { scopedCustomCss } from "../model/css";
 import { newId } from "../model/ids";
 import { useEditor } from "../model/store";
-import { customType, type ComponentSource, type ElementNode, type Zone } from "../model/types";
+import { customType, type ComponentSource, type DocumentModel, type ElementNode, type Zone } from "../model/types";
 import { DocContext } from "../render/DocContext";
 import { ElementView } from "../render/ElementView";
 import { newComponent } from "../studio/files";
@@ -34,10 +33,33 @@ import { useUi } from "./ui";
 /** A thumbnail's box, in px. */
 const THUMB = { width: 148, height: 100 };
 
-/** Where inserted elements go: before index `at` (the end when omitted), in `zone` (the body when omitted). */
+/**
+ * Where inserted elements go: before index `at` (the end when omitted), in
+ * `zone` (the body when omitted). `prev` and `next` are the ids of the
+ * elements around `at` when the menu opened; they win over `at`, which goes
+ * stale when an element leaves before the insert (opening the menu blurs, and
+ * so drops, an empty ephemeral paragraph).
+ */
 export interface InsertTarget {
   at?: number;
   zone?: Zone;
+  prev?: string;
+  next?: string;
+}
+
+/** The target before index `at` of `doc`, anchored to its neighbours. */
+export function insertTarget(doc: DocumentModel, at: number | undefined, zone?: Zone): InsertTarget {
+  if (at === undefined) return { zone };
+  return { at, zone, prev: doc.elements[at - 1]?.id, next: doc.elements[at]?.id };
+}
+
+/** `target`'s index in `doc` as it is now. */
+function targetIndex(doc: DocumentModel, target: InsertTarget) {
+  const prev = target.prev ? doc.elements.findIndex((n) => n.id === target.prev) : -1;
+  if (prev >= 0) return prev + 1;
+  const next = target.next ? doc.elements.findIndex((n) => n.id === target.next) : -1;
+  if (next >= 0) return next;
+  return target.at === undefined ? undefined : Math.min(target.at, doc.elements.length);
 }
 
 /** Frees a canvas's WebGL context now instead of whenever it's garbage collected. */
@@ -117,7 +139,7 @@ export function InsertPanel({ api, target, textBelow }: { api: PanelApi; target:
     api.close();
     ui.openStudio(null);
     ui.set({ mode: "edit" });
-    dispatch({ type: "insert", elementType, index: target.at, zone: target.zone });
+    dispatch({ type: "insert", elementType, index: targetIndex(doc, target), zone: target.zone });
   };
   const configure = (id: string) => {
     api.close();
