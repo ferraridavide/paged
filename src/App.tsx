@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useWebMcp } from "./ai/webmcp";
 import { useComponentCompiler } from "./custom/useComponentCompiler";
 import { DriveLaunchBanner } from "./drive/DriveUi";
 import { AppHeader } from "./editor/AppHeader";
@@ -28,6 +29,7 @@ export default function App() {
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardShortcuts(commands);
   useClipboardEvents();
+  useWebMcp();
   useComponentCompiler();
   useLiftOverPages(ref);
 

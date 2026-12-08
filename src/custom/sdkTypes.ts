@@ -4,7 +4,7 @@
  */
 export const SDK_TYPES = `
 declare module "@paged/sdk" {
-  export type FieldKind = "text" | "textarea" | "number" | "select" | "boolean" | "color" | "image" | "lines";
+  export type FieldKind = "text" | "textarea" | "number" | "select" | "boolean" | "color" | "image" | "lines" | "list" | "object";
 
   export interface FieldSpec {
     kind: FieldKind;
@@ -15,9 +15,22 @@ declare module "@paged/sdk" {
     default?: unknown;
     /** For "select": values, or { value, label } pairs. */
     options?: (string | { value: string; label: string })[];
+    /** For "number": the value's bounds. For "list": how many items. */
     min?: number;
     max?: number;
+    step?: number;
     placeholder?: string;
+    /**
+     * For "list": what one item is, any FieldSpec (a list of lists is
+     * { kind: "list", of: { kind: "list", of: { kind: "number" } } }).
+     * Its label names one item ("Series"); its default is a new item's value.
+     */
+    of?: FieldSpec;
+    /**
+     * For "object": its named sub-fields, stored as one object. For "list":
+     * shorthand for of: { kind: "object", fields }, a list of records.
+     */
+    fields?: Record<string, FieldSpec>;
   }
 
   export interface RenderProps<P> {

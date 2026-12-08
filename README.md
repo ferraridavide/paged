@@ -204,6 +204,31 @@ export default defineElement({
 - **Trust**: components run in the editor's page with full access. That's fine for code you or your
   team write; documents from untrusted sources need a sandbox first.
 
+### Fields
+
+Each entry in `fields` is a prop the sidebar edits. Kinds: `text`, `textarea`, `number` (`min`,
+`max`, `step`), `select` (`options`), `boolean`, `color`, `image`, `lines`, and two that nest:
+
+- `list`: an array of `of` (any field spec, so lists can hold objects or other lists). `min` and
+  `max` bound the number of items; `of.label` names one item ("Series"). `fields: {…}` is shorthand
+  for a list of objects.
+- `object`: named sub-`fields`, stored as one object.
+
+```tsx
+fields: {
+  series: { kind: "list", min: 1, of: { kind: "object", label: "Series", fields: {
+    name: { kind: "text" },
+    color: { kind: "color", default: "#4f46e5" },
+    values: { kind: "list", of: { kind: "number", label: "Value" } },
+  } } },
+  grid: { kind: "list", of: { kind: "list", label: "Row", of: { kind: "number" } } },
+  axis: { kind: "object", fields: { min: { kind: "number" }, max: { kind: "number", default: 10 } } },
+}
+```
+
+The sidebar edits lists as reorderable rows (drag the grip, or focus it and press ↑/↓), lists of
+objects as collapsible cards, and lists of short lists as a grid of cells.
+
 ### Component state
 
 Props are what the user sets in the sidebar. **State** is what a component manages itself and must
@@ -238,6 +263,17 @@ doc.find("regions");         // the first element with this class (or this id): 
 The sample uses it for a table of contents with page numbers, live word counts, a chart that reads
 its data from a table elsewhere in the document, and a halftone computed from the 3D scene's saved
 still.
+
+### Browser agents (WebMCP)
+
+When the browser has an agent that supports [WebMCP](https://github.com/webmachinelearning/webmcp)
+(`navigator.modelContext`), the editor registers its tools with it, so the agent can work on the
+open document: `paged_get_document`, `paged_get_elements`, `paged_list_element_types`,
+`paged_insert_elements`, `paged_replace_elements`, `paged_update_element`, `paged_delete_elements`,
+`paged_set_document_css`, `paged_get_component` and `paged_write_component`. Each call that changes
+the document is one undo step. `write_component` compiles the component and renders it once with
+its default props, so the agent gets compile and render errors back. See
+[`src/ai/tools.ts`](src/ai/tools.ts) and [`src/ai/webmcp.ts`](src/ai/webmcp.ts).
 
 ### Sample components
 
@@ -426,6 +462,7 @@ Measured locally on a dev build with a 67-page stress document:
 | [`src/editor/`](src/editor/) | Top bar and its ··· menu, commands and shortcuts, inspector, format bar, context menus, status bar |
 | [`src/studio/`](src/studio/) | The component studio: file explorer, code, preview, controls, configuration |
 | [`src/custom/`](src/custom/) | Compiling custom components, the `@paged/sdk` they import, per-module consoles |
+| [`src/ai/`](src/ai/) | The editor's tools for agents, offered to browser agents over WebMCP |
 | [`src/drive/`](src/drive/) | Google Drive open and save |
 | [`scripts/gen-runtime.mjs`](scripts/gen-runtime.mjs) | Generates `public/runtime/*.js`, the shared React runtime for custom components |
 | [`docs/google-drive.md`](docs/google-drive.md) | Google Cloud and Drive setup |

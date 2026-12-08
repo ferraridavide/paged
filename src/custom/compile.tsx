@@ -210,15 +210,25 @@ export async function compileComponent(comp: ComponentSource): Promise<CompileRe
 
 /* ---------- From the SDK's spec to the editor's ElementDefinition ---------- */
 
-function defaultFor(field: FieldSpec) {
+/** A list's item spec: `of`, or `fields` as shorthand for a list of objects. */
+function itemSpec(field: FieldSpec): FieldSpec {
+  return field.of ?? (field.fields ? { kind: "object", fields: field.fields } : { kind: "text" });
+}
+
+function defaultFor(field: FieldSpec): unknown {
   if (field.default !== undefined) return field.default;
   switch (field.kind) {
     case "number":
-      return 0;
+      return field.min !== undefined && field.min > 0 ? field.min : 0;
     case "boolean":
       return false;
     case "lines":
       return [];
+    case "list":
+      // Enough items to satisfy min, so the component has something to render.
+      return Array.from({ length: Math.max(0, field.min ?? 0) }, () => defaultFor(itemSpec(field)));
+    case "object":
+      return Object.fromEntries(Object.entries(field.fields ?? {}).map(([k, f]) => [k, defaultFor(f)]));
     case "select": {
       const first = field.options?.[0];
       return typeof first === "string" ? first : (first?.value ?? "");
@@ -228,11 +238,13 @@ function defaultFor(field: FieldSpec) {
   }
 }
 
+const titleCase = (key: string) => (key ? key[0].toUpperCase() + key.slice(1) : "");
+
 function toFieldDef(key: string, f: FieldSpec): FieldDef<any> {
-  const base = { key, label: f.label ?? key[0].toUpperCase() + key.slice(1), help: f.help, default: defaultFor(f) };
+  const base = { key, label: f.label ?? titleCase(key), help: f.help, default: defaultFor(f) };
   switch (f.kind) {
     case "number":
-      return { ...base, kind: "number", min: f.min, max: f.max };
+      return { ...base, kind: "number", min: f.min, max: f.max, step: f.step };
     case "select":
       return {
         ...base,
@@ -241,6 +253,13 @@ function toFieldDef(key: string, f: FieldSpec): FieldDef<any> {
       };
     case "boolean":
       return { ...base, kind: "boolean" };
+    case "list": {
+      const of = toFieldDef("", itemSpec(f));
+      // An item's label names one item; without one, call it "Item".
+      return { ...base, kind: "list", of: { ...of, label: itemSpec(f).label ?? "Item" }, min: f.min, max: f.max };
+    }
+    case "object":
+      return { ...base, kind: "object", fields: Object.entries(f.fields ?? {}).map(([k, sub]) => toFieldDef(k, sub)) };
     default:
       return { ...base, kind: f.kind, placeholder: f.placeholder };
   }

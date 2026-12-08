@@ -96,3 +96,8 @@ export function useLogs(componentId: string) {
     };
   return { ...console, log: forward("log"), debug: forward("log"), info: forward("info"), warn: forward("warn"), error: forward("error") };
 };
+
+/** A component's recent log entries, outside React (for AI tools). */
+export function getLogs(componentId: string): readonly LogEntry[] {
+  return logs.get(componentId) ?? EMPTY;
+}

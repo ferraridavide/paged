@@ -41,7 +41,13 @@ export type Action =
   | { type: "placeEphemeral"; index: number; zone?: Zone }
   | { type: "settleEphemeral" }
   | { type: "undo" }
-  | { type: "redo" };
+  | { type: "redo" }
+  /**
+   * Groups the edits that follow into one undo step (an agent's tool call
+   * can make several edits). endGroup records the document from before beginGroup.
+   */
+  | { type: "beginGroup" }
+  | { type: "endGroup" };
 
 export interface EditorState {
   doc: DocumentModel;
@@ -60,11 +66,26 @@ export interface EditorState {
   ephemeral: string | null;
   /** Counts documents loaded (New, Open, sample, Drive), so the canvas can wait for each to settle. */
   loads: number;
+  /** Set between beginGroup and endGroup: the document before the group's first edit. */
+  group: { base: DocumentModel } | null;
 }
 
 const COALESCE_MS = 1000;
 const HISTORY_LIMIT = 200;
 const STORAGE_KEY = "paged-editor:document";
+
+/** Shallow check: the same elements (by reference) and document fields. */
+function sameDoc(a: DocumentModel, b: DocumentModel) {
+  return (
+    a === b ||
+    (a.title === b.title &&
+      a.page === b.page &&
+      a.customCss === b.customCss &&
+      a.components === b.components &&
+      a.elements.length === b.elements.length &&
+      a.elements.every((n, i) => n === b.elements[i]))
+  );
+}
 
 function updateElement(doc: DocumentModel, id: string, fn: (n: ElementNode) => ElementNode): DocumentModel {
   return { ...doc, elements: doc.elements.map((n) => (n.id === id ? fn(n) : n)) };
@@ -266,6 +287,19 @@ export function reducer(current: EditorState, input: Action): EditorState {
   const action = shiftForSettled(current, state, input);
 
   switch (action.type) {
+    case "beginGroup":
+      return state.group ? state : { ...state, group: { base: state.doc }, lastEdit: null };
+    case "endGroup": {
+      if (!state.group) return state;
+      const base = state.group.base;
+      const changed = !sameDoc(state.doc, base);
+      return {
+        ...state,
+        group: null,
+        lastEdit: null,
+        past: changed ? [...state.past, base].slice(-HISTORY_LIMIT) : state.past,
+      };
+    }
     case "select":
       return state.selectedId === action.id && state === current ? state : { ...state, selectedId: action.id, lastEdit: null };
     case "settleEphemeral":
@@ -282,6 +316,7 @@ export function reducer(current: EditorState, input: Action): EditorState {
       return { ...base, doc: { ...base.doc, elements }, selectedId: node.id, lastInserted: node.id, ephemeral: node.id, lastEdit: null };
     }
     case "undo": {
+      if (state.group) return state; // not while an agent is editing
       const prev = state.past.at(-1);
       if (!prev) return state;
       return {
@@ -294,6 +329,7 @@ export function reducer(current: EditorState, input: Action): EditorState {
       };
     }
     case "redo": {
+      if (state.group) return state;
       const next = state.future[0];
       if (!next) return state;
       return {
@@ -319,7 +355,19 @@ export function reducer(current: EditorState, input: Action): EditorState {
   const now = Date.now();
   const merge = key !== null && state.lastEdit?.key === key && now - state.lastEdit.at < COALESCE_MS;
 
+  // Inside a group, edits accumulate; endGroup records one step.
+  if (state.group) {
+    return {
+      ...state,
+      doc: result.doc,
+      selectedId: result.selectedId !== undefined ? result.selectedId : state.selectedId,
+      future: [],
+      lastEdit: null,
+    };
+  }
+
   return {
+    group: null,
     doc: result.doc,
     selectedId: result.selectedId !== undefined ? result.selectedId : state.selectedId,
     lastInserted:
@@ -444,6 +492,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     lastEdit: null,
     ephemeral: null,
     loads: 0,
+    group: null,
   }));
 
   // Autosave, debounced.

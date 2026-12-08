@@ -10,7 +10,7 @@ import { LayoutContext, plainText, type OutlineEntry } from "../layout/pageInfo"
 import type { ElementNode, Mode, PageSettings } from "../model/types";
 import { DocContext } from "../render/DocContext";
 
-export type FieldKind = "text" | "textarea" | "number" | "select" | "boolean" | "color" | "image" | "lines";
+export type FieldKind = "text" | "textarea" | "number" | "select" | "boolean" | "color" | "image" | "lines" | "list" | "object";
 
 export interface FieldSpec {
   kind: FieldKind;
@@ -19,9 +19,15 @@ export interface FieldSpec {
   default?: unknown;
   /** For "select": values, or { value, label } pairs. */
   options?: (string | { value: string; label: string })[];
+  /** For "number": the value's bounds. For "list": how many items. */
   min?: number;
   max?: number;
+  step?: number;
   placeholder?: string;
+  /** For "list": what one item is. Its label names an item ("Series"); its default is a new item's value. */
+  of?: FieldSpec;
+  /** For "object": its named sub-fields. For "list": shorthand for of: { kind: "object", fields }. */
+  fields?: Record<string, FieldSpec>;
 }
 
 export interface RenderProps<P> {

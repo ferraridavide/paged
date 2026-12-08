@@ -4,6 +4,7 @@ import type { PageOverrides } from "../../model/types";
 import { SectionField } from "./SectionField";
 import { applyPlainEdit, runsText, type Run } from "../../model/runs";
 import { ColorInput, Row, Select, TextInput } from "./inputs";
+import { ListField, ObjectField } from "./CollectionFields";
 
 type FieldProps = {
   field: FieldDef<any>;
@@ -50,7 +51,7 @@ class FieldBoundary extends Component<
   }
 }
 
-function FieldControl({ field, value, onChange }: FieldProps) {
+export function FieldControl({ field, value, onChange }: FieldProps) {
   const help = field.help;
 
   switch (field.kind) {
@@ -130,6 +131,10 @@ function FieldControl({ field, value, onChange }: FieldProps) {
       );
     case "image":
       return <ImageField label={field.label} value={String(value ?? "")} onChange={onChange} />;
+    case "list":
+      return <ListField field={field} value={value} onChange={onChange} />;
+    case "object":
+      return <ObjectField field={field} value={value} onChange={onChange} />;
     case "table":
       return <TableSizeField label={field.label} rows={Array.isArray(value) ? (value as string[][]) : [[""]]} onChange={onChange} />;
   }

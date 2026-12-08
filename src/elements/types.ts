@@ -80,6 +80,14 @@ export type FieldDef<P> =
   | (FieldBase<P> & { kind: "number"; min?: number; max?: number; step?: number })
   | (FieldBase<P> & { kind: "select"; options: { value: string; label: string }[] })
   | (FieldBase<P> & { kind: "boolean" })
+  /**
+   * An array of values, each edited with `of` (which can itself be a list or
+   * an object). `of.key` is unused; `of.label` names one item ("Series").
+   * min/max bound the number of items.
+   */
+  | (FieldBase<P> & { kind: "list"; of: FieldDef<any>; min?: number; max?: number })
+  /** A group of named values, stored as one object. */
+  | (FieldBase<P> & { kind: "object"; fields: FieldDef<any>[] })
   /** A page break's section: on/off, plus page settings overrides. */
   | (FieldBase<P> & { kind: "section" });
 
